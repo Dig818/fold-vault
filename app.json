@@ -6,7 +6,12 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "plugins": [
-      ["expo-sqlite", { "useSQLCipher": true }],
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
       [
         "expo-secure-store",
         {
@@ -27,7 +32,10 @@
     "android": {
       "package": "dev.foldvault.preview",
       "allowBackup": false,
-      "permissions": [],
+      "permissions": [
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
+      ],
       "blockedPermissions": [
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE",
@@ -45,6 +53,11 @@
     },
     "web": {
       "bundler": "metro"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "581eb535-27f6-467f-8422-a7b9fe2b1c12"
+      }
     }
   }
 }
