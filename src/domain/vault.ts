@@ -26,6 +26,7 @@ export interface Device {
   enroll(id: string, key: Uint8Array): Promise<void>;
   recover(id: string): Promise<Uint8Array>;
   revoke(id: string): Promise<void>;
+  deleteTestVault?(id: string): Promise<void>;
 }
 export class Denied extends Error {}
 export const delayMs = 30000;
@@ -173,6 +174,19 @@ export class VaultService {
       } finally {
         key?.fill(0);
       }
+    });
+  }
+  deleteTestVault(id: string, name: string) {
+    return this.exclusive(async (check) => {
+      if (this.session || !this.device.deleteTestVault)
+        throw new Denied("Test vault deletion unavailable.");
+      const h = (await this.list()).find((row) => row.id === id);
+      check();
+      if (!h || h.name !== name)
+        throw new Denied("Check the selected profile.");
+      // Once deletion starts, finish cleanup even if the app locks again.
+      await this.device.revoke(id);
+      await this.device.deleteTestVault(id);
     });
   }
   save(p: Profile) {

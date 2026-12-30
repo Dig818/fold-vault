@@ -31,7 +31,7 @@ function Notice({ label, end }: { label: string; end: number }) {
     return () => clearInterval(timer);
   }, [end]);
   return (
-    <View className="flex-row items-center">
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
       <T
         size={13}
         tone="good"
@@ -53,7 +53,7 @@ function Screen() {
     item = current(s).items.find((e) => e.id === s.entry);
   if (!s.ready)
     return (
-      <View className="flex-1 justify-center">
+      <View style={{ flex: 1, justifyContent: "center" }}>
         <T>Starting Fold…</T>
         {!s.busy && <Btn text="Retry" label="Retry" onPress={s.initialize} />}
       </View>
@@ -98,6 +98,7 @@ export default function App() {
   useEffect(() => {
     void useVault.getState().initialize();
     const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void useVault.getState().refreshBiometrics();
       if (
         state === "background" ||
         (state === "inactive" && !useVault.getState().busy)

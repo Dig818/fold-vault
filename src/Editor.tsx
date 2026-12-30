@@ -39,7 +39,7 @@ export function Editor({ entry }: { entry?: Entry }) {
       <Scroll>
         <T tone="warn">{current(s).name} · Use test details only.</T>
         {!entry && (
-          <View className="flex-row flex-wrap" style={{ gap: 6 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {(Object.keys(templates) as Template[]).map((k) => (
               <Btn
                 key={k}
@@ -74,7 +74,9 @@ export function Editor({ entry }: { entry?: Entry }) {
                   onChangeText={(label) => change(i, { label })}
                   placeholder="Field name"
                 />
-                <View className="flex-row flex-wrap" style={{ gap: 5 }}>
+                <View
+                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}
+                >
                   {(["text", "secret", "url", "date", "note"] as const).map(
                     (kind) => (
                       <Btn

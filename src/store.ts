@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { service, available, protect } from "./platform";
+import { service, biometricIssue, protect, testing } from "./platform";
 import { Denied } from "./domain/vault";
 import type { Header } from "./domain/crypto";
 import { examples } from "./demo/fixtures";
@@ -26,7 +26,7 @@ type State = {
   idle: number;
   headers: Pick<Header, "id" | "biometric" | "until">[];
   enrolling?: boolean;
-  capable: boolean;
+  biometricIssue: string;
   setup?: { name: string; simple: boolean };
   copies: Record<string, { time: string; items: Entry[] } | undefined>;
   profiles: Profile[];
@@ -40,6 +40,9 @@ type State = {
 };
 type Operations = {
   initialize: () => Promise<void>;
+  startSetup: () => void;
+  refreshBiometrics: () => Promise<void>;
+  deleteTestVault: (id: string, name: string) => Promise<void>;
   enter: (
     password: string | null,
     name?: string,
@@ -112,7 +115,53 @@ export const useVault = create<State & Operations>((set, get) => {
     revision: 0,
     idle: 60,
     headers: [],
-    capable: false,
+    biometricIssue: "Checking biometric access…",
+    startSetup: () => {
+      const s = get();
+      if (!service || !s.ready || !s.locked || s.busy || s.enrolling) return;
+      s.lock();
+      set({ setup: { name: "", simple: false } });
+    },
+    refreshBiometrics: async () => {
+      if (service) set({ biometricIssue: await biometricIssue() });
+    },
+    deleteTestVault: async (id, name) => {
+      const s = get();
+      if (
+        !testing ||
+        !service ||
+        !s.ready ||
+        s.busy ||
+        !s.locked ||
+        s.page !== "Unlock" ||
+        s.setup ||
+        s.enrolling ||
+        !id ||
+        id !== s.active ||
+        name !== current(s).name
+      )
+        return;
+      set({ busy: true, message: "" });
+      try {
+        await service.deleteTestVault(id, name);
+        s.lock();
+        const data = picker(await service.list());
+        set({
+          ...data,
+          active: data.profiles[0]?.id ?? "",
+          message: "Test vault deleted.",
+        });
+      } catch {
+        s.lock();
+        set({
+          ready: false,
+          message:
+            "Could not confirm deletion. Reload the profile list and check before retrying.",
+        });
+      } finally {
+        set({ busy: false });
+      }
+    },
     initialize: async () => {
       if (!service || get().busy || get().ready) return;
       set({ busy: true, message: "" });
@@ -123,7 +172,7 @@ export const useVault = create<State & Operations>((set, get) => {
           ...data,
           active: data.profiles[0]?.id ?? "",
           ready: true,
-          capable: await available(),
+          biometricIssue: await biometricIssue(),
         });
       } catch {
         set({
@@ -309,7 +358,8 @@ export const useVault = create<State & Operations>((set, get) => {
       const result = profileName.safeParse(input),
         s = get();
       if (
-        s.locked ||
+        (s.locked && (!service || !s.ready || s.page !== "Profiles")) ||
+        s.busy ||
         !result.success ||
         s.profiles.some(
           (p) => p.name.toLowerCase() === result.data.toLowerCase(),

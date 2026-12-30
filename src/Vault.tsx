@@ -35,8 +35,9 @@ function Mark({ entry }: { entry: Entry }) {
       .toUpperCase();
   return (
     <View
-      className="items-center justify-center"
       style={{
+        alignItems: "center",
+        justifyContent: "center",
         width: 42,
         height: 42,
         borderRadius: 21,
@@ -74,16 +75,26 @@ export function Vault() {
   return (
     <>
       <Header title={p.simple ? "Passwords" : "Vault"}>
-        <Btn label="Add entry" icon={Plus} onPress={add} />
+        <Btn
+          label="Add entry"
+          text="Add"
+          kind="accent"
+          icon={Plus}
+          onPress={add}
+        />
       </Header>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Change profile"
         onPress={() => s.open("Profiles")}
-        className="flex-row items-center"
-        style={{ gap: 7, minHeight: 48 }}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 7,
+          minHeight: 48,
+        }}
       >
-        <T tone="gold" bold size={16}>
+        <T tone="gold" bold size={16} style={{ flexShrink: 1 }}>
           {p.name}
         </T>
         <ChevronDown color={c.gold} size={16} />
@@ -91,20 +102,32 @@ export function Vault() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: 16 }}
+        contentContainerStyle={{ paddingBottom: 16, flexGrow: 1 }}
       >
         {!found.length && (
-          <View style={{ gap: 12, paddingVertical: 20 }}>
-            <T bold size={21}>
+          <View
+            style={{
+              gap: 12,
+              paddingVertical: 20,
+              flex: 1,
+              justifyContent: "center",
+            }}
+          >
+            <T bold size={23}>
               {p.items.length ? "No matches" : "No passwords yet"}
             </T>
+            {!p.items.length && (
+              <T tone="muted">
+                Try a fictional login or Wi-Fi password. Only this profile can
+                see it.
+              </T>
+            )}
             <Btn
               label={p.items.length ? "Clear filters" : "Add first entry"}
-              kind="soft"
+              kind={p.items.length ? "soft" : "solid"}
+              icon={p.items.length ? undefined : Plus}
               text={
-                p.items.length
-                  ? "Clear search and filters"
-                  : "Add a sample password"
+                p.items.length ? "Clear search and filters" : "Add first entry"
               }
               onPress={
                 p.items.length
@@ -127,8 +150,12 @@ export function Vault() {
             <View key={String(fav)}>
               {!p.simple && (
                 <View
-                  className="flex-row items-center"
-                  style={{ gap: 7, paddingVertical: 9 }}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 7,
+                    paddingVertical: 9,
+                  }}
                 >
                   {fav && <Star color={c.gold} size={15} />}
                   <T size={14} tone="muted">
@@ -139,8 +166,12 @@ export function Vault() {
               {rows.map((e) => (
                 <View
                   key={e.id}
-                  className="flex-row items-center"
-                  style={{ borderBottomWidth: 1, borderColor: c.line }}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    borderBottomWidth: 1,
+                    borderColor: c.line,
+                  }}
                 >
                   <Pressable
                     accessibilityRole="button"
@@ -181,8 +212,12 @@ export function Vault() {
       </ScrollView>
       {show && (
         <View
-          className="flex-row flex-wrap"
-          style={{ gap: 6, paddingBottom: 8 }}
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: 6,
+            paddingBottom: 8,
+          }}
         >
           {options.map((k) => (
             <Btn
@@ -198,10 +233,18 @@ export function Vault() {
           ))}
         </View>
       )}
-      <View className="flex-row items-center" style={{ gap: 8, marginTop: 6 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          marginTop: 6,
+        }}
+      >
         <View
-          className="flex-row items-center"
           style={{
+            flexDirection: "row",
+            alignItems: "center",
             flex: 1,
             backgroundColor: c.panel,
             paddingLeft: 12,
@@ -283,7 +326,7 @@ function Line({ field: f, type }: { field: Field; type: Entry["type"] }) {
           {secret && !visible ? mask(f, type) : f.value}
         </T>
       </View>
-      <View className="flex-row items-center">
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
         {secret && (
           <Btn
             grow={simple}
@@ -310,13 +353,19 @@ export function Detail({ entry: e }: { entry: Entry }) {
     quick = mainField(e);
   return (
     <>
-      <View className="flex-row items-center justify-between">
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
         <Btn
           label="Back to vault"
           text="Back"
           onPress={() => s.open("Vault")}
         />
-        <View className="flex-row items-center">
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Btn
             label="Edit entry"
             text="Edit"
@@ -339,8 +388,12 @@ export function Detail({ entry: e }: { entry: Entry }) {
       </View>
       <Scroll>
         <View
-          className="flex-row items-center"
-          style={{ gap: 12, marginVertical: 10 }}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            marginVertical: 10,
+          }}
         >
           <Mark entry={e} />
           <View style={{ flex: 1 }}>
@@ -369,8 +422,12 @@ export function Detail({ entry: e }: { entry: Entry }) {
         })}
       </Scroll>
       <View
-        className="flex-row items-center"
-        style={{ gap: 8, paddingVertical: 10 }}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          paddingVertical: 10,
+        }}
       >
         <Btn
           grow

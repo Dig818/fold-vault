@@ -16,17 +16,21 @@ function harness(t: import("node:test").TestContext, go = true) {
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const keys = new Map<string, Uint8Array>();
   const device: Device = {
-    ...sqlite(go, async (file) => {
-      const db = new DatabaseSync(join(folder, file));
-      return {
-        closeAsync: async () => db.close(),
-        execAsync: async (sql: string) => db.exec(sql),
-        getFirstAsync: async (sql: string) => db.prepare(sql).get() ?? null,
-        getAllAsync: async (sql: string) => db.prepare(sql).all(),
-        runAsync: async (sql: string, ...values: string[]) =>
-          db.prepare(sql).run(...values),
-      } as unknown as Connection;
-    }),
+    ...sqlite(
+      go,
+      async (file) => {
+        const db = new DatabaseSync(join(folder, file));
+        return {
+          closeAsync: async () => db.close(),
+          execAsync: async (sql: string) => db.exec(sql),
+          getFirstAsync: async (sql: string) => db.prepare(sql).get() ?? null,
+          getAllAsync: async (sql: string) => db.prepare(sql).all(),
+          runAsync: async (sql: string, ...values: string[]) =>
+            db.prepare(sql).run(...values),
+        } as unknown as Connection;
+      },
+      async (file) => rmSync(join(folder, file)),
+    ),
     random: (n) => new Uint8Array(randomBytes(n)),
     async enroll(id, key) {
       keys.set(id, key.slice());
@@ -42,6 +46,46 @@ function harness(t: import("node:test").TestContext, go = true) {
   };
   return { folder, device, keys, service: new VaultService(device) };
 }
+test("only a confirmed locked Expo Go profile can be removed", async (t) => {
+  const { service, folder, keys, device } = harness(t);
+  const a = await service.create("First", password, false);
+  await service.biometrics(true);
+  await assert.rejects(service.deleteTestVault(a.id, a.name));
+  service.lock();
+  const b = await service.create("Second", password, true);
+  await service.biometrics(true);
+  service.lock();
+  await assert.rejects(service.deleteTestVault(a.id, b.name));
+  await assert.rejects(service.deleteTestVault("../invalid", a.name));
+  assert.ok(keys.has(a.id));
+  await service.deleteTestVault(a.id, a.name);
+  assert.equal(keys.has(a.id), false);
+  assert.equal(
+    readdirSync(folder).some((file) => file.includes(a.id)),
+    false,
+  );
+  const reopened = new VaultService(device);
+  assert.deepEqual(
+    (await reopened.list()).map((h) => h.id),
+    [b.id],
+  );
+  assert.equal((await reopened.unlock(b.id, null)).id, b.id);
+  assert.equal(harness(t, false).device.deleteTestVault, undefined);
+});
+test("an interrupted test deletion leaves a listing for retry", async (t) => {
+  const { service, device } = harness(t);
+  const a = await service.create("Retry", password, false);
+  service.lock();
+  const remove = device.deleteTestVault;
+  device.deleteTestVault = async () => {
+    throw new Error("Busy");
+  };
+  await assert.rejects(service.deleteTestVault(a.id, a.name));
+  assert.equal((await service.list()).length, 1);
+  device.deleteTestVault = remove;
+  await service.deleteTestVault(a.id, a.name);
+  assert.equal((await service.list()).length, 0);
+});
 test("encrypted saves survive reopen and cover names, fields and Unicode", async (t) => {
   const { service, folder, device } = harness(t);
   const p = await service.create("Test", password, true);

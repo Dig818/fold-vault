@@ -80,6 +80,7 @@ export function Btn({
   icon: Icon,
   text,
   kind = "plain",
+  disabled = false,
   grow,
   style,
 }: {
@@ -87,23 +88,36 @@ export function Btn({
   onPress: () => void;
   icon?: LucideIcon;
   text?: string;
-  kind?: "plain" | "solid" | "soft" | "accent";
+  kind?: "plain" | "solid" | "soft" | "accent" | "danger";
+  disabled?: boolean;
   grow?: boolean;
   style?: ViewStyle;
 }) {
   const c = useInk(),
-    tone = kind === "solid" ? "on" : kind === "accent" ? "gold" : "text";
+    tone =
+      kind === "solid"
+        ? "on"
+        : kind === "accent"
+          ? "gold"
+          : kind === "danger"
+            ? "warn"
+            : "text";
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         {
           minHeight: kind === "solid" ? 56 : 48,
           minWidth: 48,
-          paddingHorizontal: text ? 10 : 0,
-          borderRadius: 15,
+          paddingHorizontal: text ? 14 : 0,
+          paddingVertical: text ? 9 : 0,
+          borderRadius: 17,
+          borderWidth: kind === "soft" || kind === "danger" ? 1 : 0,
+          borderColor: kind === "danger" ? c.warn : c.line,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
@@ -114,7 +128,7 @@ export function Btn({
               : kind === "soft"
                 ? c.panel
                 : "transparent",
-          opacity: pressed ? 0.64 : 1,
+          opacity: disabled ? 0.65 : pressed ? 0.82 : 1,
         },
         grow && { flex: 1 },
         style,
@@ -142,6 +156,8 @@ export function Input(props: TextInputProps) {
       autoComplete="off"
       autoCorrect={false}
       autoCapitalize="none"
+      underlineColorAndroid="transparent"
+      selectionColor={c.gold}
       placeholderTextColor={c.muted}
       {...props}
       style={[
@@ -182,7 +198,14 @@ export function Header({
 }) {
   const lock = useVault((s) => s.lock);
   return (
-    <View className="flex-row items-center" style={{ minHeight: 64, gap: 2 }}>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        minHeight: 64,
+        gap: 2,
+      }}
+    >
       {back && <Btn icon={ArrowLeft} label="Go back" onPress={back} />}
       <T
         accessibilityRole="header"
@@ -209,8 +232,9 @@ export function Dock() {
   return (
     <View
       accessibilityRole="tablist"
-      className="flex-row items-center"
       style={{
+        flexDirection: "row",
+        alignItems: "center",
         padding: 5,
         borderRadius: 36,
         marginVertical: 9,

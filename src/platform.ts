@@ -6,6 +6,6 @@ export const testing = false;
 export async function protect() {
   return;
 }
-export async function available() {
-  return false;
+export async function biometricIssue() {
+  return "Demo only";
 }

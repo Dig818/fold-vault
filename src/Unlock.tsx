@@ -1,6 +1,6 @@
-import { service } from "./platform";
+import { service, testing } from "./platform";
 import React, { useEffect, useState } from "react";
-import { View, ScrollView } from "react-native";
+import { View, ScrollView, Keyboard, useWindowDimensions } from "react-native";
 import Svg, { Path, Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import {
   ArrowRight,
@@ -8,6 +8,9 @@ import {
   Eye,
   EyeOff,
   ChevronDown,
+  ArrowLeft,
+  Trash2,
+  UserPlus,
 } from "lucide-react-native";
 import { Btn, T, Input, useInk } from "./ui";
 import { useVault, current } from "./store";
@@ -30,14 +33,18 @@ function contour(r: number) {
   return d + "Z";
 }
 const paths = Array.from({ length: 34 }, (_, i) => contour(61 + i * 5.7));
-function Engraving() {
+const Engraving = React.memo(function Engraving({
+  compact,
+}: {
+  compact: boolean;
+}) {
   const c = useInk();
   return (
     <View
       style={{
         flexGrow: 1,
-        minHeight: 158,
-        maxHeight: 370,
+        minHeight: compact ? 70 : 104,
+        maxHeight: compact ? 134 : 310,
         marginHorizontal: -19,
         overflow: "hidden",
       }}
@@ -76,11 +83,98 @@ function Engraving() {
       </Svg>
     </View>
   );
+});
+function AccessHelp({ back }: { back: () => void }) {
+  const s = useVault(),
+    p = current(s);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmation, setConfirmation] = useState("");
+  return (
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ gap: 16, paddingVertical: 14 }}
+    >
+      <Btn
+        label="Back to unlock"
+        text="Back"
+        icon={ArrowLeft}
+        style={{ alignSelf: "flex-start" }}
+        disabled={s.busy}
+        onPress={back}
+      />
+      <T bold size={28} accessibilityRole="header">
+        {deleting ? "Delete test vault?" : "Forgot your password?"}
+      </T>
+      {testing && deleting ? (
+        <>
+          <T>
+            This permanently deletes the Expo Go vault for “{p.name}”, including
+            every entry and its biometric access. Other profiles stay on this
+            phone.
+          </T>
+          <T tone="warn">There’s no backup. You can’t undo this.</T>
+          <T>Type the profile name exactly to confirm</T>
+          <Input
+            accessibilityLabel="Confirm profile name"
+            value={confirmation}
+            onChangeText={setConfirmation}
+            editable={!s.busy}
+            maxLength={28}
+          />
+          <Btn
+            kind="danger"
+            icon={Trash2}
+            label="Delete permanently"
+            text={s.busy ? "Deleting…" : "Delete permanently"}
+            disabled={s.busy || confirmation !== p.name}
+            onPress={() => void s.deleteTestVault(p.id, confirmation)}
+          />
+          <Btn
+            kind="soft"
+            label="Cancel"
+            text="Cancel"
+            disabled={s.busy}
+            onPress={back}
+          />
+        </>
+      ) : (
+        <>
+          <T>
+            Fold can’t reset the master password for “{p.name}”. If you already
+            turned on biometric unlock, try it on the lock screen.
+          </T>
+          <T tone="muted">
+            You can start a separate vault with a different name. Your existing
+            entries stay locked.
+          </T>
+          <Btn
+            icon={UserPlus}
+            text="Create a new vault"
+            label="Create a new vault"
+            kind="solid"
+            onPress={s.startSetup}
+          />
+          {testing && (
+            <Btn
+              icon={Trash2}
+              text="Delete this test vault"
+              label="Delete this test vault"
+              kind="danger"
+              onPress={() => setDeleting(true)}
+            />
+          )}
+        </>
+      )}
+    </ScrollView>
+  );
 }
 export function Unlock() {
-  return service ? <DeviceUnlock /> : <DemoUnlock />;
-}
-function DeviceUnlock() {
+  const demo = !service,
+    c = useInk(),
+    { height } = useWindowDimensions();
+  const [help, setHelp] = useState(false);
+  const [hint, setHint] = useState(false);
+  const [focused, setFocus] = useState(false);
   const s = useVault(),
     p = current(s),
     creating = !!s.setup || !s.profiles.length;
@@ -91,15 +185,23 @@ function DeviceUnlock() {
     [error, warn] = useState(""),
     [now, tick] = useState(Date.now);
   const h = s.headers.find((x) => x.id === p.id);
-  const delay = Math.max(0, Math.ceil(((h?.until ?? 0) - now) / 1000));
+  const delay = creating
+    ? 0
+    : Math.max(0, Math.ceil(((h?.until ?? 0) - now) / 1000));
   useEffect(() => {
-    if (!h?.until) return;
+    if (!h?.until || h.until <= Date.now()) return;
+    const until = h.until;
     tick(Date.now());
-    const timer = setInterval(() => tick(Date.now()), 500);
+    const timer = setInterval(() => {
+      tick(Date.now());
+      if (Date.now() >= until) clearInterval(timer);
+    }, 500);
     return () => clearInterval(timer);
   }, [h?.until]);
   function submit(bio = false) {
     if (s.busy || delay) return;
+    Keyboard.dismiss();
+    if (demo) return s.unlock();
     if (!bio) {
       if (creating && !name.trim()) return warn("Choose a profile name.");
       if (
@@ -124,44 +226,63 @@ function DeviceUnlock() {
       s.setup?.simple,
     );
   }
+  if (help && !demo) return <AccessHelp back={s.lock} />;
+  const unlock = !creating && !s.enrolling;
+  const bioReady = demo || (h?.biometric && !s.biometricIssue);
+  const action = creating
+    ? "Create vault"
+    : s.enrolling
+      ? "Confirm and enable"
+      : "Unlock vault";
+  const blocked = s.busy || delay > 0;
   return (
     <ScrollView
+      style={{ flex: 1 }}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{
-        flexGrow: 1,
-        justifyContent: "space-evenly",
-        gap: 12,
-        paddingVertical: 12,
-      }}
+      keyboardDismissMode="on-drag"
+      contentContainerStyle={{ flexGrow: 1, gap: 10, paddingVertical: 10 }}
     >
-      {!creating && (
+      {unlock && (
         <Btn
           label="Choose profile"
           text={p.name}
           icon={ChevronDown}
           kind="soft"
+          disabled={s.busy}
           style={{
             alignSelf: "center",
             borderRadius: 28,
-            paddingHorizontal: 18,
+            maxWidth: "100%",
+            paddingHorizontal: 20,
           }}
           onPress={() => s.open("Profiles")}
         />
       )}
-      <Engraving />
-      <T accessibilityRole="header" size={31} bold>
-        {creating
-          ? "Create your vault"
-          : s.enrolling
-            ? "Confirm it’s you"
-            : "Vault locked"}
-      </T>
-      {creating ? (
+      <Engraving compact={creating || height < 700} />
+      <View style={{ gap: 5, marginBottom: 6 }}>
+        <T accessibilityRole="header" size={32} bold>
+          {creating
+            ? "Create your vault"
+            : s.enrolling
+              ? "Confirm it’s you"
+              : p.simple
+                ? "Your passwords"
+                : "Vault locked"}
+        </T>
+        <T tone="muted">
+          {creating
+            ? "Choose a nickname visible on this phone. Keep your test password safe. There’s no reset or backup."
+            : s.enrolling
+              ? "Enter your master password to enable biometrics for " +
+                p.name +
+                "."
+              : demo
+                ? "Try Fold with a sample password."
+                : "Enter your master password for " + p.name + "."}
+        </T>
+      </View>
+      {creating && (
         <>
-          <T tone="muted">
-            Use a nickname visible on the lock screen. Choose a long passphrase
-            you can remember. There’s no reset or backup yet.
-          </T>
           <T>Profile name</T>
           <Input
             value={name}
@@ -171,25 +292,33 @@ function DeviceUnlock() {
             editable={!s.busy}
           />
         </>
-      ) : (
-        <T tone="muted">
-          {s.enrolling
-            ? "Confirm the master password to enable biometric unlock for "
-            : "Enter the master password for "}
-          {p.name}.
-        </T>
       )}
       <T>{creating ? "Master password · 15+ characters" : "Master password"}</T>
-      <View className="flex-row items-center" style={{ gap: 6 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          borderWidth: 1,
+          borderColor: focused ? c.gold : c.line,
+          backgroundColor: c.panel,
+          borderRadius: 16,
+          paddingRight: 4,
+        }}
+      >
         <Input
-          style={{ flex: 1, fontFamily: "Plex" }}
+          style={{ flex: 1, minWidth: 0, fontFamily: "Plex" }}
           importantForAutofill="no"
           textContentType="none"
-          accessibilityLabel="Master password"
-          value={password}
+          accessibilityLabel={
+            demo ? "Sample master password" : "Master password"
+          }
+          value={demo ? "HimalDemo!42" : password}
           onChangeText={setPassword}
+          onFocus={() => setFocus(true)}
+          onBlur={() => setFocus(false)}
           secureTextEntry={!show}
-          editable={!s.busy && !delay}
+          editable={!demo && !blocked}
+          returnKeyType={creating ? "done" : "go"}
           onSubmitEditing={() => {
             if (!creating) submit();
           }}
@@ -215,109 +344,79 @@ function DeviceUnlock() {
           />
         </>
       )}
-      {!!error && <T tone="warn">{error}</T>}
-      {s.busy || delay ? (
-        <T bold tone="gold" accessibilityLiveRegion="polite">
-          {delay
-            ? "Try again in " + delay + "s"
-            : "Opening vault… This can take a moment."}
+      {!!error && (
+        <T tone="warn" accessibilityLiveRegion="polite">
+          {error}
         </T>
-      ) : (
+      )}
+      <Btn
+        kind="solid"
+        text={
+          delay
+            ? "Try again in " + delay + "s"
+            : s.busy
+              ? "Please wait…"
+              : action
+        }
+        label={action}
+        icon={ArrowRight}
+        disabled={blocked}
+        style={{ marginTop: 6 }}
+        onPress={() => submit()}
+      />
+      {unlock && (
         <>
           <Btn
-            kind="solid"
-            label={creating ? "Create vault" : "Unlock vault"}
-            text={
-              creating
-                ? "Create vault"
-                : s.enrolling
-                  ? "Confirm and enable"
-                  : "Unlock vault"
+            kind="soft"
+            icon={Fingerprint}
+            disabled={blocked}
+            label={
+              demo
+                ? "Simulate fingerprint unlock"
+                : bioReady
+                  ? "Unlock with biometrics"
+                  : "Biometric unlock options"
             }
-            icon={ArrowRight}
-            onPress={() => submit()}
+            text={
+              demo
+                ? "Try fingerprint"
+                : bioReady
+                  ? "Unlock with biometrics"
+                  : "Biometric unlock options"
+            }
+            onPress={() => {
+              if (bioReady) return submit(true);
+              Keyboard.dismiss();
+              reveal(false);
+              setHint(!hint);
+              void s.refreshBiometrics();
+            }}
           />
-          {(s.setup || s.enrolling) && (
-            <Btn label="Cancel" text="Cancel" onPress={s.lock} />
+          {hint && !bioReady && (
+            <T tone="muted" accessibilityLiveRegion="polite">
+              {s.biometricIssue ||
+                "Unlock with your password first. In Settings, choose Set up biometrics for this profile."}
+            </T>
           )}
-          {!creating && !s.enrolling && h?.biometric && s.capable && (
+          {!demo && (
             <Btn
-              label="Unlock with biometrics"
-              text="Unlock with biometrics"
-              icon={Fingerprint}
-              kind="soft"
-              onPress={() => submit(true)}
+              kind="accent"
+              label="Forgot master password?"
+              text="Forgot master password?"
+              disabled={s.busy}
+              onPress={() => {
+                Keyboard.dismiss();
+                setPassword("");
+                reveal(false);
+                setHelp(true);
+              }}
             />
           )}
         </>
       )}
-    </ScrollView>
-  );
-}
-function DemoUnlock() {
-  const c = useInk(),
-    s = useVault(),
-    p = current(s),
-    [show, setShow] = useState(false);
-  return (
-    <ScrollView
-      contentContainerStyle={{
-        flexGrow: 1,
-        justifyContent: "space-evenly",
-        gap: 10,
-        paddingBottom: 12,
-      }}
-      showsVerticalScrollIndicator={false}
-    >
-      <Btn
-        label="Choose profile"
-        text={p.name}
-        icon={ChevronDown}
-        kind="soft"
-        style={{ alignSelf: "center", borderRadius: 28, paddingHorizontal: 18 }}
-        onPress={() => s.open("Profiles")}
-      />
-      <Engraving />
-      <T accessibilityRole="header" size={34} bold>
-        {p.simple ? "Your passwords" : "Vault locked"}
-      </T>
-      <T tone="muted">
-        {p.simple
-          ? "Tap Unlock to see your example passwords."
-          : "Try Fold with a sample password."}
-      </T>
-      <T style={{ marginTop: 12 }}>Master password</T>
-      <View
-        className="flex-row items-center"
-        style={{ backgroundColor: c.panel, borderRadius: 15 }}
-      >
-        <Input
-          accessibilityLabel="Sample master password"
-          value="HimalDemo!42"
-          editable={false}
-          secureTextEntry={!show}
-          style={{ flex: 1, fontFamily: "Plex" }}
-        />
-        <Btn
-          label={show ? "Hide password" : "Show password"}
-          icon={show ? EyeOff : Eye}
-          onPress={() => setShow(!show)}
-        />
-      </View>
-      <Btn
-        label="Unlock vault"
-        text={p.simple ? "Unlock" : "Unlock vault"}
-        kind="solid"
-        icon={ArrowRight}
-        onPress={s.unlock}
-      />
-      <Btn
-        label="Simulate fingerprint unlock"
-        text="Try fingerprint"
-        icon={Fingerprint}
-        kind="accent"
-        onPress={s.unlock}
-      />
+      {(s.setup || s.enrolling) && (
+        <Btn label="Cancel" text="Cancel" disabled={s.busy} onPress={s.lock} />
+      )}
     </ScrollView>
   );
 }

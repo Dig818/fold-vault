@@ -3,7 +3,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { header } from "../domain/crypto";
 import type { Device } from "../domain/vault";
 
-type Data = Pick<Device, "list" | "put" | "write" | "read">;
+type Data = Pick<Device, "list" | "put" | "write" | "read" | "deleteTestVault">;
 // The profile picker requires a small public directory. Only aliases, wrapped
 // keys, salts, random IDs and lockout / biometric status live there.
 export type Connection = Pick<
@@ -13,6 +13,7 @@ export type Connection = Pick<
 export function sqlite(
   go: boolean,
   open: (file: string) => Promise<Connection>,
+  remove?: (file: string) => Promise<void>,
 ): Data {
   const prefix = go ? "fold-go-test-v1-" : "fold-v1-";
   async function connection<T>(
@@ -56,6 +57,23 @@ export function sqlite(
     });
   }
   return {
+    deleteTestVault:
+      go && remove
+        ? async (id) => {
+            if (!/^[a-f0-9]{32}$/.test(id)) throw new Error("Invalid vault");
+            // Keep the directory row until cleanup succeeds. Reopen and close
+            // first so a retry also works after an interrupted file deletion.
+            await connection(id + ".vault", async () => {});
+            await remove(prefix + id + ".vault.db");
+            await directory(async (db) => {
+              const result = await db.runAsync(
+                "DELETE FROM profiles WHERE id=?",
+                id,
+              );
+              if (result.changes !== 1) throw new Error("Missing test profile");
+            });
+          }
+        : undefined,
     list: () =>
       directory(async (db) => {
         const rows = await db.getAllAsync<{ id: string; info: string }>(

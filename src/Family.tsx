@@ -6,6 +6,7 @@ import {
   Check,
   Cloud,
   KeyRound,
+  Fingerprint,
   Plus,
   UserRound,
   Copy,
@@ -21,7 +22,7 @@ export function Profiles() {
   return (
     <>
       {s.locked ? (
-        <View className="flex-row items-center">
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Btn label="Back" icon={ArrowLeft} onPress={s.lock} />
           <T bold size={27}>
             Choose profile
@@ -50,7 +51,7 @@ export function Profiles() {
             onPress={() => s.switchTo(p.id)}
           />
         ))}
-        {!s.locked &&
+        {(!s.locked || !!service) &&
           (adding ? (
             <View style={{ gap: 12, marginTop: 14 }}>
               <T bold size={19}>
@@ -135,7 +136,7 @@ function DeviceSettings() {
           kind="soft"
           onPress={() => s.biometric(false)}
         />
-      ) : s.capable ? (
+      ) : !s.biometricIssue ? (
         confirm ? (
           <>
             <T tone="warn">
@@ -156,17 +157,22 @@ function DeviceSettings() {
         ) : (
           <Btn
             label="Set up biometrics"
+            icon={Fingerprint}
             text="Set up biometrics"
             kind="soft"
             onPress={() => ask(true)}
           />
         )
       ) : (
-        <T tone="muted">
-          Protected biometric storage is unavailable in this build or on this
-          device. Use the master password.
-        </T>
+        <Btn
+          icon={Fingerprint}
+          label="Check biometric access again"
+          text="Check again"
+          kind="soft"
+          onPress={s.refreshBiometrics}
+        />
       )}
+      {!!s.biometricIssue && <T tone="muted">{s.biometricIssue}</T>}
       <T tone="muted">
         This device only. There is no backup or password reset yet. Copy actions
         are simulated.

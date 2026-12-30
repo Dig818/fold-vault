@@ -27,6 +27,12 @@ npm start -- --port 8098
 3. In **Settings**, try Simple mode and the idle lock. If supported, choose **Set up biometrics**, read the shared-device warning and confirm your master password. Lock again and test both biometric unlock and password fallback.
 4. Add a second profile from **Profiles**. Check that its searches return only its own entries.
 
+### Forgotten test password
+
+Use **Unlock with biometrics** if it was already enabled. **Biometric unlock options** explains setup or device limitations. You can also use **Forgot master password? → Create a new vault** from the lock screen. Choose a different nickname. The old vault stays locked.
+
+Only in Expo Go, select the intended profile and use **Forgot master password? → Delete this test vault**. Type the displayed nickname and choose **Delete permanently**. This removes that test profile and its entries without recovering the password. Anyone with the unlocked phone can do this to Expo Go test data. The last deletion opens setup. Never clear all Expo Go storage to reset one profile.
+
 | Runtime | Local behavior |
 | --- | --- |
 | Expo Go 58 | Separate test SQLite files with authenticated encrypted payloads. No SQLCipher. Protected biometric storage depends on the host. iOS Expo Go uses password unlock. |
@@ -41,6 +47,6 @@ Expo Go cannot load SQLCipher. To test the native engine with a configured Andro
 - **State and domain** — `src/store.ts`, `src/domain/model.ts`, `src/domain/vault.ts`. The web demo uses `src/demo/fixtures.ts`.
 - **Encryption and device services** — `src/domain/crypto.ts` and `src/platform.native.ts`.
 - **Persistence** — `src/storage/sqlite.ts`. Test adapters exercise the SQL with temporary Node SQLite databases.
-- **Toolchain** — Expo 58.1.5, React Native 0.88.2, React 19.3.0, NativeWind 4.2.7, TypeScript 5.9.3, Zustand and Zod.
+- **Toolchain** — Expo 58.1.5, React Native 0.88.2, React 19.3.0, NativeWind 4.2.7, TypeScript 6.0.3, Zustand and Zod.
 
 Read the [local security model](docs/SECURITY.md), [proposed recovery flow](docs/RECOVERY.md) and [roadmap](docs/ROADMAP.md). Planned work includes Nepali, additional languages, public releases and Google Play. Clipboard feedback remains simulated. The practice backup and example generator are web-only. There is no Firebase integration or analytics.

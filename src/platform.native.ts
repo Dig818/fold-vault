@@ -7,7 +7,7 @@ import * as Screen from "expo-screen-capture";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { equalBytes } from "@noble/ciphers/utils.js";
 import { VaultService } from "./domain/vault";
-import { openDatabaseAsync } from "expo-sqlite";
+import { openDatabaseAsync, deleteDatabaseAsync } from "expo-sqlite";
 import { sqlite } from "./storage/sqlite";
 
 export const testing = isRunningInExpoGo();
@@ -19,33 +19,40 @@ const options: Store.SecureStoreOptions = {
   authenticationPrompt: "Unlock your Fold profile",
   keychainAccessible: Store.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
 };
-export async function available() {
+export async function biometricIssue(): Promise<string> {
   try {
-    return (
-      !(testing && Platform.OS === "ios") &&
-      (await Store.isAvailableAsync()) &&
-      (await Auth.hasHardwareAsync()) &&
-      (await Auth.isEnrolledAsync()) &&
-      Store.canUseBiometricAuthentication()
-    );
+    if (testing && Platform.OS === "ios")
+      return "Use your password in Expo Go on iOS. Test biometrics in a standalone build.";
+    if (!(await Auth.hasHardwareAsync()))
+      return "No biometric sensor detected on this phone.";
+    if (!(await Auth.isEnrolledAsync()))
+      return "Set up a fingerprint or face in your phone settings first.";
+    if (
+      !(await Store.isAvailableAsync()) ||
+      !Store.canUseBiometricAuthentication()
+    )
+      return "Protected storage can’t use the current biometrics. Try an enrolled fingerprint or a standalone build.";
+    return "";
   } catch {
-    return false;
+    return "Biometric access could not be checked. Use your master password.";
   }
 }
 async function recover(id: string) {
-  if (!(await available())) throw new Error("Unavailable");
+  if (await biometricIssue()) throw new Error("Unavailable");
   const raw = await Store.getItemAsync(keyName(id), options);
   if (!raw || !/^[0-9a-f]{64}$/.test(raw)) throw new Error("Missing key");
   return hexToBytes(raw);
 }
 export const service = new VaultService({
-  ...sqlite(testing, (name) =>
-    openDatabaseAsync(name, { useNewConnection: true }),
+  ...sqlite(
+    testing,
+    (name) => openDatabaseAsync(name, { useNewConnection: true }),
+    testing ? deleteDatabaseAsync : undefined,
   ),
   random: (size) => getRandomValues(new Uint8Array(size)),
   recover,
   async enroll(id, key) {
-    if (!(await available())) throw new Error("Unavailable");
+    if (await biometricIssue()) throw new Error("Unavailable");
     await Store.setItemAsync(keyName(id), bytesToHex(key), options);
     // On iOS creation alone does not prompt. Verify a protected read.
     if (Platform.OS === "ios") {
