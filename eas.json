@@ -4,6 +4,7 @@
   },
   "build": {
     "preview": {
+      "env": { "EXPO_PUBLIC_FOLD_TEST": "1" },
       "distribution": "internal",
       "environment": "preview",
       "autoIncrement": true,
@@ -11,6 +12,10 @@
         "buildType": "apk",
         "credentialsSource": "remote"
       }
+    },
+    "phone": {
+      "extends": "preview",
+      "env": { "FOLD_ARM64_ONLY": "1", "EXPO_PUBLIC_FOLD_TEST": "1" }
     }
   }
 }

@@ -113,7 +113,7 @@ export const useVault = create<State & Operations>((set, get) => {
     busy: false,
     message: "",
     revision: 0,
-    idle: 60,
+    idle: 300,
     headers: [],
     biometricIssue: "Checking biometric access…",
     startSetup: () => {

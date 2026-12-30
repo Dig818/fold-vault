@@ -9,7 +9,7 @@ The user chose the B+C prototype and moved into Phase 2. The current priority is
 - Work on [phase-2-local-vault](https://github.com/Dig818/fold-vault/tree/phase-2-local-vault). Check the current tree and Git history before acting.
 - SDK 58 uses TypeScript 6.0.3 and the workspace compiler. The Android initializer retries native module installation before Expo imports. Its real-device impact needs verification.
 - Phase 2A added independent vault creation from the lock screen, biometric availability guidance and Expo Go-only test profile deletion. Never assume data can be reset in the standalone app.
-- TypeScript and 16 tests passed locally. Android, iOS and web Metro bundles loaded. Phone-size browser checks included simulated native controls. None of this proves SQLCipher, biometric enrollment or startup on a physical phone.
+- TypeScript and 17 tests passed locally. Android, iOS and web Metro bundles loaded. Phone-size browser checks included simulated native controls. None of this proves SQLCipher, biometric enrollment or startup on a physical phone.
 - The EAS preview profile targets an internally distributed Android APK. Check the build status and follow README.md for device testing. Keep signing material, personal information and local test artifacts out of Git.
 
 ## First phone session
@@ -26,7 +26,7 @@ npm.cmd start -- --port 8098 --clear
 Check for an existing Fold Metro process before starting another one. Port 8081 was previously occupied. The start script uses Expo Go and offline CLI mode, which already selects LAN. Do not combine --lan with --offline. Use the current QR on the same trusted network. Expo Go needs LAN access to load the development bundle. Standalone vault features must work in airplane mode.
 
 1. Prioritize any new phone error the user reports. Capture the first relevant error and SDK/build context without secrets. Check Android cold start and reload, especially the import order in index.ts. Do not assume the initializer is still needed or remove it without testing.
-2. Test a new profile with a disposable 15+ character passphrase. Add and edit a fictional entry, pin it, lock, force quit, reopen and verify persistence. Try incorrect passwords, the five-attempt delay and a second profile. Verify data and reveal state never carry over on switch or lock.
+2. Test a new profile with a disposable 8+ character test passphrase. Add and edit a fictional entry, pin it, lock, force quit, reopen and verify persistence. Try incorrect passwords, the five-attempt delay and a second profile. Verify data and reveal state never carry over on switch or lock.
 3. Test Settings → Set up biometrics, password reconfirmation, cancellation, biometric unlock, enrollment changes, disabling and password fallback. Verify app switcher, screenshot, idle and background behavior. Benchmark Argon2id on a slower phone.
 4. Expo Go has a separate ordinary SQLite test namespace with encrypted payloads. It cannot exercise SQLCipher. iOS Expo Go uses password fallback. Build a standalone release for full native checks. See README for commands and SECURITY.md for acceptance checks. Never weaken the standalone cipher requirement to make Expo Go work.
 5. Re-run typecheck, tests and relevant exports after changes. Distinguish desktop checks, phone observations and outstanding work. Avoid destructive resets, deleting vault files or uninstalling an app holding data.
@@ -37,7 +37,7 @@ Fold is for quickly retrieving passwords and helping a family member with consen
 
 - Keep B's matte warm obsidian, stone hairlines, off-white text, restrained brass accents, subtle contour motif, Geist and IBM Plex Mono. Preserve the optional porcelain theme. Combine with C's compact scanning, one-handed controls and bottom search. Pixel-art A/A2 was explored and set aside. Avoid generic card grids, excessive ornament, neon glows and heavy shadows.
 - Keep the pill dock with Vault, Profiles and Settings. Use 48 dp minimum controls, readable contrast, screen-reader labels, text scaling and independent reveal controls. Simple mode uses larger type and explicit Show and Copy labels. Maintain local search excluding secret fields, favorites and category filters.
-- User-requested design references include the installed impeccable, frontend-design, web-design-guidelines, gpt-taste and vercel-react-best-practices skills. Check availability for relevant UI work. Preserve strongly typed modular components and centralized tokens. Check actual SDK and NativeWind versions before relying on APIs.
+- User-requested design references include the installed impeccable, frontend-design, web-design-guidelines, gpt-taste and vercel-react-best-practices skills. Check availability for relevant UI work. Preserve strongly typed modular components and centralized tokens. Check actual SDK and React Native versions before relying on APIs.
 
 ## Template intent
 
@@ -51,7 +51,7 @@ Use src/domain/model.ts to verify the current fields. Preserve these needs when 
 
 ## Implementation boundaries
 
-- SDK 58 is needed for the user's Expo Go. Inspected baseline was Expo 58.1.5, React Native 0.88.2, React 19.3.0 and NativeWind 4.2.7. App.tsx handles routing and lifecycle. src/ui.tsx centralizes UI primitives. Unlock, Vault, Editor and Family contain the main screens.
+- SDK 58 is needed for the user's Expo Go. Inspected baseline was Expo 58.1.5, React Native 0.88.2, React 19.3.0 and native React Native styles. App.tsx handles routing and lifecycle. src/ui.tsx centralizes UI primitives. Unlock, Vault, Editor and Family contain the main screens.
 - src/store.ts holds Zustand session state. src/domain/model.ts uses Zod. src/domain/vault.ts coordinates sessions, lockout and persistence. src/domain/crypto.ts uses Noble Argon2id, HKDF and XChaCha20-Poly1305. src/platform.native.ts bridges Expo Crypto, SecureStore, Local Authentication and Screen Capture. src/storage/sqlite.ts owns the database. src/platform.ts selects the fictional web path. Keep storage and crypto outside views.
 - Preserve the per-profile salt, password-derived wrapping key, independent random 256-bit data key, separate database/record keys, fresh nonces and authenticated entry and manifest context. Use native CSPRNG only. Never use Math.random or AsyncStorage for secrets. Keep password fallback. Lock clears displayed entries and session key buffers, with JS memory limitations documented. Profile aliases and certain metadata are visible while locked.
 - The web demo uses sample data and simulated unlocking. Copy feedback is still simulated. Actual clipboard handling, safe 30–60 second clearing, haptics, production generator, remaining template polish and security review are open work. Do not claim the web demo proves native security. Protect existing data with a migration plan before modifying the v1 format or field identifiers.

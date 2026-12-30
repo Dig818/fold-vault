@@ -34,7 +34,13 @@ export class VaultService {
   private session?: { id: string; key: Uint8Array };
   private epoch = 0;
   private busy = false;
-  constructor(private device: Device) {}
+  readonly minimumLength: number;
+  constructor(
+    private device: Device,
+    mode: "standard" | "fictional-test" = "standard",
+  ) {
+    this.minimumLength = mode === "fictional-test" ? 8 : 15;
+  }
   list() {
     return this.device.list();
   }
@@ -73,8 +79,8 @@ export class VaultService {
     return this.exclusive(async (check) => {
       if (this.session) throw new Denied("Lock first.");
       const name = profileName.parse(input);
-      if (Array.from(password).length < 15 || !password.trim())
-        throw new Denied("Use at least 15 characters.");
+      if (Array.from(password).length < this.minimumLength || !password.trim())
+        throw new Denied("Use at least " + this.minimumLength + " characters.");
       if (
         (await this.list()).some(
           (h) => h.name.toLowerCase() === name.toLowerCase(),

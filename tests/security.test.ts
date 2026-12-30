@@ -46,6 +46,22 @@ function harness(t: import("node:test").TestContext, go = true) {
   };
   return { folder, device, keys, service: new VaultService(device) };
 }
+test("shorter passwords are only allowed when creating fictional test profiles", async (t) => {
+  const { device, service } = harness(t);
+  const preview = new VaultService(device, "fictional-test");
+  const sample = "DemoOnly";
+  await assert.rejects(
+    service.create("Normal", sample, false),
+    /15 characters/,
+  );
+  await assert.rejects(
+    preview.create("Short", sample.slice(1), false),
+    /8 characters/,
+  );
+  const p = await preview.create("Practice", sample, false);
+  preview.lock();
+  assert.equal((await service.unlock(p.id, sample)).id, p.id);
+});
 test("only a confirmed locked Expo Go profile can be removed", async (t) => {
   const { service, folder, keys, device } = harness(t);
   const a = await service.create("First", password, false);

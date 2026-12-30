@@ -111,22 +111,25 @@ function DeviceSettings() {
       <T bold size={18}>
         Local security
       </T>
-      <Btn
-        kind="soft"
-        label="Auto-lock"
-        text={
-          "Lock after " +
-          (s.idle < 60 ? s.idle + " seconds" : s.idle / 60 + " min") +
-          " idle"
-        }
-        onPress={() =>
-          useVault.setState({
-            idle: s.idle === 30 ? 60 : s.idle === 60 ? 300 : 30,
-          })
-        }
-      />
+      <T bold>Lock after inactivity</T>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {[30, 60, 300, 900].map((seconds) => {
+          const text = seconds === 30 ? "30 sec" : seconds / 60 + " min";
+          return (
+            <Btn
+              key={seconds}
+              kind={seconds === s.idle ? "solid" : "soft"}
+              label={text + (seconds === s.idle ? ", selected" : "")}
+              text={text}
+              style={{ minHeight: 48, paddingHorizontal: 12 }}
+              onPress={() => useVault.setState({ idle: seconds })}
+            />
+          );
+        })}
+      </View>
       <T tone="muted">
-        Fold locks when you leave the app. The timer applies until restart.
+        Typing and tapping restart the timer. Leaving Fold locks it immediately.
+        The timer resets to 5 minutes on restart.
       </T>
       <T bold>Biometric unlock · {enabled ? "On" : "Off"}</T>
       {enabled ? (

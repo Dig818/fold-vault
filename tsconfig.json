@@ -2,13 +2,8 @@
   "extends": "expo/tsconfig.base.json",
   "compilerOptions": {
     "types": ["node", "react"],
-    "allowArbitraryExtensions": true,
     "strict": true,
     "noEmit": true
   },
-  "include": [
-    "**/*.ts",
-    "**/*.tsx",
-    "nativewind-env.d.ts"
-  ]
+  "include": ["**/*.ts", "**/*.tsx"]
 }

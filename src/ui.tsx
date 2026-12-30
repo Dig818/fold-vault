@@ -4,6 +4,7 @@ import {
   Text,
   TextInput,
   Pressable,
+  TouchableOpacity,
   ScrollView,
   type TextProps,
   type TextInputProps,
@@ -18,6 +19,7 @@ import {
   LockKeyhole,
 } from "lucide-react-native";
 import { current, useVault } from "./store";
+export const ActivityContext = React.createContext<() => void>(() => {});
 const dark = {
   bg: "#1C1B19",
   panel: "#292825",
@@ -47,7 +49,7 @@ export const useSimple = () => useVault((s) => current(s).simple);
 export function T({
   mono,
   bold,
-  size = 15,
+  size = 16,
   tone = "text",
   style,
   ...props
@@ -59,13 +61,16 @@ export function T({
 }) {
   const c = useInk(),
     simple = useSimple();
+  const fontSize = simple ? Math.max(17, size + 2) : size;
   return (
     <Text
       {...props}
       style={[
         {
           fontFamily: mono ? "Plex" : bold ? "GeistBold" : "Geist",
-          fontSize: simple ? Math.max(16, size + 1) : size,
+          fontSize,
+          lineHeight: Math.ceil(fontSize * (size > 20 ? 1.22 : 1.4)),
+          includeFontPadding: false,
           color: c[tone],
           letterSpacing: size > 20 ? -0.75 : 0,
         },
@@ -103,15 +108,17 @@ export function Btn({
             ? "warn"
             : "text";
   return (
-    <Pressable
+    <TouchableOpacity
+      activeOpacity={0.78}
       accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         {
-          minHeight: kind === "solid" ? 56 : 48,
+          minHeight: kind === "solid" ? 56 : text ? 52 : 48,
+          maxWidth: "100%",
           minWidth: 48,
           paddingHorizontal: text ? 14 : 0,
           paddingVertical: text ? 9 : 0,
@@ -121,14 +128,14 @@ export function Btn({
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: 7,
+          gap: 9,
           backgroundColor:
             kind === "solid"
               ? c.gold
               : kind === "soft"
                 ? c.panel
                 : "transparent",
-          opacity: disabled ? 0.65 : pressed ? 0.82 : 1,
+          opacity: disabled ? 0.65 : 1,
         },
         grow && { flex: 1 },
         style,
@@ -138,17 +145,18 @@ export function Btn({
       {text && (
         <T
           bold
-          size={kind === "solid" ? 16 : 14}
+          size={kind === "solid" ? 17 : 15}
           tone={tone}
           style={{ flexShrink: 1, textAlign: "center" }}
         >
           {text}
         </T>
       )}
-    </Pressable>
+    </TouchableOpacity>
   );
 }
 export function Input(props: TextInputProps) {
+  const activity = React.useContext(ActivityContext);
   const c = useInk(),
     simple = useSimple();
   return (
@@ -160,6 +168,10 @@ export function Input(props: TextInputProps) {
       selectionColor={c.gold}
       placeholderTextColor={c.muted}
       {...props}
+      onChangeText={(value) => {
+        activity();
+        props.onChangeText?.(value);
+      }}
       style={[
         {
           fontFamily: "Geist",
@@ -179,7 +191,7 @@ export function Scroll({ children }: { children: React.ReactNode }) {
   return (
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={{ gap: 10, paddingBottom: 18 }}
+      contentContainerStyle={{ gap: 16, paddingTop: 10, paddingBottom: 28 }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >

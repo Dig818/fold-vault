@@ -1,4 +1,3 @@
-import "./global.css";
 import { service, testing } from "./src/platform";
 import React, { useEffect, useState } from "react";
 import {
@@ -19,7 +18,7 @@ import { Unlock } from "./src/Unlock";
 import { Detail, Vault } from "./src/Vault";
 import { Editor } from "./src/Editor";
 import { Profiles, Settings, Recovery, Generator } from "./src/Family";
-import { useInk, T, Btn, Dock } from "./src/ui";
+import { useInk, T, Btn, Dock, ActivityContext } from "./src/ui";
 import { useVault, current } from "./src/store";
 function Notice({ label, end }: { label: string; end: number }) {
   const [now, set] = useState(Date.now);
@@ -89,7 +88,12 @@ export default function App() {
   const touch = React.useCallback(() => {
     clearTimeout(idleTimer.current);
     if (service && !useVault.getState().locked)
-      idleTimer.current = setTimeout(useVault.getState().lock, s.idle * 1000);
+      idleTimer.current = setTimeout(() => {
+        useVault.getState().lock();
+        useVault.setState({
+          message: "Locked after inactivity. Unlock to continue.",
+        });
+      }, s.idle * 1000);
   }, [s.idle]);
   useEffect(() => {
     touch();
@@ -112,7 +116,7 @@ export default function App() {
     <SafeAreaProvider>
       <SafeAreaView
         onTouchStart={touch}
-        onTouchMove={touch}
+        onTouchEnd={touch}
         style={{
           flex: 1,
           backgroundColor:
@@ -125,13 +129,12 @@ export default function App() {
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           style={{
             width: "100%",
-            maxWidth: 440,
+            maxWidth: 520,
             flex: 1,
-            maxHeight: 920,
             marginVertical: width > 560 ? 18 : 0,
             backgroundColor: c.bg,
             borderRadius: width > 560 ? 30 : 0,
-            paddingHorizontal: width < 350 ? 12 : 19,
+            paddingHorizontal: width < 350 ? 14 : width >= 400 ? 24 : 20,
             paddingVertical: 6,
           }}
         >
@@ -151,9 +154,11 @@ export default function App() {
               {s.message}
             </T>
           )}
-          <Screen
-            key={s.active + s.page + (s.entry || "") + ":" + s.revision}
-          />
+          <ActivityContext.Provider value={touch}>
+            <Screen
+              key={s.active + s.page + (s.entry || "") + ":" + s.revision}
+            />
+          </ActivityContext.Provider>
           {s.notice && <Notice key={s.notice.end} {...s.notice} />}
           {!s.locked && ["Vault", "Profiles", "Settings"].includes(s.page) && (
             <Dock />

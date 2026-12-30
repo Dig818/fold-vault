@@ -43,29 +43,34 @@ async function recover(id: string) {
   if (!raw || !/^[0-9a-f]{64}$/.test(raw)) throw new Error("Missing key");
   return hexToBytes(raw);
 }
-export const service = new VaultService({
-  ...sqlite(
-    testing,
-    (name) => openDatabaseAsync(name, { useNewConnection: true }),
-    testing ? deleteDatabaseAsync : undefined,
-  ),
-  random: (size) => getRandomValues(new Uint8Array(size)),
-  recover,
-  async enroll(id, key) {
-    if (await biometricIssue()) throw new Error("Unavailable");
-    await Store.setItemAsync(keyName(id), bytesToHex(key), options);
-    // On iOS creation alone does not prompt. Verify a protected read.
-    if (Platform.OS === "ios") {
-      const read = await recover(id);
-      try {
-        if (!equalBytes(read, key)) throw new Error("Invalid key");
-      } finally {
-        read.fill(0);
+export const service = new VaultService(
+  {
+    ...sqlite(
+      testing,
+      (name) => openDatabaseAsync(name, { useNewConnection: true }),
+      testing ? deleteDatabaseAsync : undefined,
+    ),
+    random: (size) => getRandomValues(new Uint8Array(size)),
+    recover,
+    async enroll(id, key) {
+      if (await biometricIssue()) throw new Error("Unavailable");
+      await Store.setItemAsync(keyName(id), bytesToHex(key), options);
+      // On iOS creation alone does not prompt. Verify a protected read.
+      if (Platform.OS === "ios") {
+        const read = await recover(id);
+        try {
+          if (!equalBytes(read, key)) throw new Error("Invalid key");
+        } finally {
+          read.fill(0);
+        }
       }
-    }
+    },
+    revoke: (id) => Store.deleteItemAsync(keyName(id), options),
   },
-  revoke: (id) => Store.deleteItemAsync(keyName(id), options),
-});
+  testing || process.env.EXPO_PUBLIC_FOLD_TEST === "1"
+    ? "fictional-test"
+    : "standard",
+);
 export async function protect() {
   await Screen.preventScreenCaptureAsync("fold");
   if (Platform.OS === "ios") await Screen.enableAppSwitcherProtectionAsync(1);

@@ -4,16 +4,13 @@
 !/.gitignore
 !/App.tsx
 !/app.json
+!/app.config.js
 !/babel.config.js
 !/eas.json
-!/global.css
-!/global.d.css.ts
 !/index.ts
 !/metro.config.js
-!/nativewind-env.d.ts
 !/package.json
 !/package-lock.json
-!/tailwind.config.js
 !/tsconfig.json
 !/src
 !/src/**

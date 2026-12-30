@@ -14,11 +14,11 @@ Use only invented data. This design needs physical-device testing, independent r
 
 From the lock screen a person can create an independent profile with a new name. Existing vaults remain locked. Only the Expo Go test adapter allows unauthenticated deletion after typing the selected alias. This confirmation prevents accidental taps. Anyone with access to that screen can delete test data. The operation revokes the selected SecureStore item, removes its test database, then removes the directory row. Cleanup spans separate stores and can be interrupted. Reload the directory and retry if the row remains. This is not a secure erase guarantee. Standalone builds have no deletion adapter for this flow.
 
-Every profile needs a master password. Choose a unique, long test passphrase. The app waits 30 seconds after five failed password attempts. A person with filesystem access can reset the counter or try guesses offline. The delay protects the interactive flow only.
+Every profile needs a master password. The default minimum for new profiles is 15 characters. Expo Go and explicitly flagged fictional EAS previews accept 8 for testing. This increases the risk of offline guessing. Existing profiles keep their original passwords. Choose a unique, long test passphrase. The app waits 30 seconds after five failed password attempts. A person with filesystem access can reset the counter or try guesses offline. The delay protects the interactive flow only.
 
 Enabling biometrics from Settings asks for the master password again. Local Authentication checks device capabilities. SecureStore gates the profile data key itself using authenticated access. No prompt-only boolean authorizes decryption. A canceled prompt or invalidated key leaves password unlock available. Any matching biometric enrolled on a shared device may work. Disable biometrics on shared devices where that is inappropriate. See [Expo SecureStore](https://docs.expo.dev/versions/v58.0.0/sdk/securestore/).
 
-The phone app requests screen capture protection and iOS app-switcher blur. It locks on backgrounding or after an idle timeout. The default is 60 seconds. Test device-specific behavior. Debug hosts and Expo Go are outside the release trust boundary.
+The phone app requests screen capture protection and iOS app-switcher blur. It locks on backgrounding or after an idle timeout. The default is five minutes. Touch and text input reset the timer. Shorter intervals or 15 minutes can be selected for the current run. Test device-specific behavior. Debug hosts and Expo Go are outside the release trust boundary.
 
 ## Verification before release
 

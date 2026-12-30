@@ -23,7 +23,7 @@ npm start -- --port 8098
 ```
 
 1. Connect your phone and computer to the same local network. Scan the printed QR code in Expo Go on Android or Camera on iOS. The development server delivers code over the LAN. Keep it running during testing.
-2. Create a profile with an alias and a unique **test** passphrase of at least 15 characters. Try a trading, card, Wi-Fi, developer, login or custom entry. Lock, reload and unlock with the passphrase.
+2. Create a profile with an alias and a unique **test** passphrase of at least 8 characters in Expo Go and the fictional preview builds. Try a trading, card, Wi-Fi, developer, login or custom entry. Lock, reload and unlock with the passphrase.
 3. In **Settings**, try Simple mode and the idle lock. If supported, choose **Set up biometrics**, read the shared-device warning and confirm your master password. Lock again and test both biometric unlock and password fallback.
 4. Add a second profile from **Profiles**. Check that its searches return only its own entries.
 
@@ -43,7 +43,7 @@ Expo Go cannot load SQLCipher. To test the native engine with a configured Andro
 
 ### Standalone Android preview
 
-The `preview` profile in `eas.json` builds a signed APK for direct installation. It uses the preview package ID, EAS-managed signing, an automatically incremented Android version code and an embedded JavaScript bundle. It does not submit to Google Play. Keep the same EAS project and signing key for updates.
+The `preview` profile in `eas.json` builds a signed APK for direct installation. It uses the preview package ID, EAS-managed signing, an automatically incremented Android version code and an embedded JavaScript bundle. It does not submit to Google Play. Use the `phone` profile for smaller ARM64-only APKs. Keep `preview` for universal APKs including x86 emulators and older 32-bit ARM phones. Both profiles use fictional data only. Keep the same EAS project and signing key for updates.
 
 1. Run `npm run check`. Sign in with `npx eas-cli login` and confirm the project with `npx eas-cli project:info`. On the first build, link the project with `npx eas-cli init`.
 2. Run `npx eas-cli build --platform android --profile preview`. Keep the install link private. Download the APK from the completed EAS build on the test phone.
@@ -58,6 +58,6 @@ The preview starts with separate storage. Never uninstall a build containing dat
 - **State and domain** — `src/store.ts`, `src/domain/model.ts`, `src/domain/vault.ts`. The web demo uses `src/demo/fixtures.ts`.
 - **Encryption and device services** — `src/domain/crypto.ts` and `src/platform.native.ts`.
 - **Persistence** — `src/storage/sqlite.ts`. Test adapters exercise the SQL with temporary Node SQLite databases.
-- **Toolchain** — Expo 58.1.5, React Native 0.88.2, React 19.3.0, NativeWind 4.2.7, TypeScript 6.0.3, Zustand and Zod.
+- **Toolchain** — Expo 58.1.5, React Native 0.88.2, React 19.3.0, native React Native styles, TypeScript 6.0.3, Zustand and Zod.
 
 Read the [local security model](docs/SECURITY.md), [proposed recovery flow](docs/RECOVERY.md) and [roadmap](docs/ROADMAP.md). Planned work includes Nepali, additional languages, public releases and Google Play. Clipboard feedback remains simulated. The practice backup and example generator are web-only. There is no Firebase integration or analytics.

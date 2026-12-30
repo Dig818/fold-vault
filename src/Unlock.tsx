@@ -44,7 +44,7 @@ const Engraving = React.memo(function Engraving({
       style={{
         flexGrow: 1,
         minHeight: compact ? 70 : 104,
-        maxHeight: compact ? 134 : 310,
+        maxHeight: compact ? 134 : 408,
         marginHorizontal: -19,
         overflow: "hidden",
       }}
@@ -171,7 +171,21 @@ function AccessHelp({ back }: { back: () => void }) {
 export function Unlock() {
   const demo = !service,
     c = useInk(),
-    { height } = useWindowDimensions();
+    { height, fontScale } = useWindowDimensions();
+  const minimum = service?.minimumLength ?? 15;
+  const [keyboard, setKeyboard] = useState(Keyboard.isVisible());
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () =>
+      setKeyboard(true),
+    );
+    const hide = Keyboard.addListener("keyboardDidHide", () =>
+      setKeyboard(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   const [help, setHelp] = useState(false);
   const [hint, setHint] = useState(false);
   const [focused, setFocus] = useState(false);
@@ -206,11 +220,12 @@ export function Unlock() {
       if (creating && !name.trim()) return warn("Choose a profile name.");
       if (
         !password ||
-        (creating && (Array.from(password).length < 15 || !password.trim()))
+        (creating &&
+          (Array.from(password).length < minimum || !password.trim()))
       )
         return warn(
           creating
-            ? "Use at least 15 characters."
+            ? "Use at least " + minimum + " characters."
             : "Enter the master password.",
         );
       if (creating && password !== repeat)
@@ -233,190 +248,204 @@ export function Unlock() {
     ? "Create vault"
     : s.enrolling
       ? "Confirm and enable"
-      : "Unlock vault";
+      : "Log in";
   const blocked = s.busy || delay > 0;
   return (
-    <ScrollView
-      style={{ flex: 1 }}
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      contentContainerStyle={{ flexGrow: 1, gap: 10, paddingVertical: 10 }}
-    >
-      {unlock && (
-        <Btn
-          label="Choose profile"
-          text={p.name}
-          icon={ChevronDown}
-          kind="soft"
-          disabled={s.busy}
-          style={{
-            alignSelf: "center",
-            borderRadius: 28,
-            maxWidth: "100%",
-            paddingHorizontal: 20,
-          }}
-          onPress={() => s.open("Profiles")}
-        />
-      )}
-      <Engraving compact={creating || height < 700} />
-      <View style={{ gap: 5, marginBottom: 6 }}>
-        <T accessibilityRole="header" size={32} bold>
-          {creating
-            ? "Create your vault"
-            : s.enrolling
-              ? "Confirm it’s you"
-              : p.simple
-                ? "Your passwords"
-                : "Vault locked"}
-        </T>
-        <T tone="muted">
-          {creating
-            ? "Choose a nickname visible on this phone. Keep your test password safe. There’s no reset or backup."
-            : s.enrolling
-              ? "Enter your master password to enable biometrics for " +
-                p.name +
-                "."
-              : demo
-                ? "Try Fold with a sample password."
-                : "Enter your master password for " + p.name + "."}
-        </T>
-      </View>
-      {creating && (
-        <>
-          <T>Profile name</T>
-          <Input
-            value={name}
-            onChangeText={setName}
-            maxLength={28}
-            accessibilityLabel="Profile name"
-            editable={!s.busy}
-          />
-        </>
-      )}
-      <T>{creating ? "Master password · 15+ characters" : "Master password"}</T>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          borderWidth: 1,
-          borderColor: focused ? c.gold : c.line,
-          backgroundColor: c.panel,
-          borderRadius: 16,
-          paddingRight: 4,
-        }}
+    <>
+      <ScrollView
+        style={{ flex: 1 }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{ flexGrow: 1, gap: 12, paddingVertical: 12 }}
       >
-        <Input
-          style={{ flex: 1, minWidth: 0, fontFamily: "Plex" }}
-          importantForAutofill="no"
-          textContentType="none"
-          accessibilityLabel={
-            demo ? "Sample master password" : "Master password"
-          }
-          value={demo ? "HimalDemo!42" : password}
-          onChangeText={setPassword}
-          onFocus={() => setFocus(true)}
-          onBlur={() => setFocus(false)}
-          secureTextEntry={!show}
-          editable={!demo && !blocked}
-          returnKeyType={creating ? "done" : "go"}
-          onSubmitEditing={() => {
-            if (!creating) submit();
+        {unlock && (
+          <Btn
+            label="Choose profile"
+            text={p.name}
+            icon={ChevronDown}
+            kind="soft"
+            disabled={s.busy}
+            style={{
+              alignSelf: "center",
+              borderRadius: 28,
+              maxWidth: "100%",
+              paddingHorizontal: 20,
+            }}
+            onPress={() => s.open("Profiles")}
+          />
+        )}
+        {!keyboard && height >= 560 && fontScale <= 1.4 && (
+          <Engraving compact={creating || height < 700} />
+        )}
+        <View style={{ gap: 8, marginBottom: 8 }}>
+          <T accessibilityRole="header" size={32} bold>
+            {creating
+              ? "Create your vault"
+              : s.enrolling
+                ? "Confirm it’s you"
+                : p.simple
+                  ? "Your passwords"
+                  : "Vault locked"}
+          </T>
+          <T tone="muted">
+            {creating
+              ? "Use a nickname and a test password you’ll remember. There’s no password reset."
+              : s.enrolling
+                ? "Enter your master password to enable biometrics for " +
+                  p.name +
+                  "."
+                : demo
+                  ? "Try Fold with a sample password."
+                  : "Log in to open " + p.name + "."}
+          </T>
+        </View>
+        {creating && (
+          <>
+            <T>Profile name</T>
+            <Input
+              value={name}
+              onChangeText={setName}
+              maxLength={28}
+              accessibilityLabel="Profile name"
+              editable={!s.busy}
+            />
+          </>
+        )}
+        <T>
+          {creating
+            ? "Master password · " + minimum + "+ characters"
+            : "Master password"}
+        </T>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            borderWidth: 1,
+            borderColor: focused ? c.gold : c.line,
+            backgroundColor: c.panel,
+            borderRadius: 16,
+            paddingRight: 4,
           }}
-        />
-        <Btn
-          label={show ? "Hide password" : "Show password"}
-          icon={show ? EyeOff : Eye}
-          onPress={() => reveal(!show)}
-        />
-      </View>
-      {creating && (
-        <>
-          <T>Repeat master password</T>
+        >
           <Input
+            style={{ flex: 1, minWidth: 0, fontFamily: "Plex" }}
             importantForAutofill="no"
             textContentType="none"
-            accessibilityLabel="Repeat master password"
-            value={repeat}
-            onChangeText={confirm}
-            secureTextEntry
-            editable={!s.busy}
-            onSubmitEditing={() => submit()}
-          />
-        </>
-      )}
-      {!!error && (
-        <T tone="warn" accessibilityLiveRegion="polite">
-          {error}
-        </T>
-      )}
-      <Btn
-        kind="solid"
-        text={
-          delay
-            ? "Try again in " + delay + "s"
-            : s.busy
-              ? "Please wait…"
-              : action
-        }
-        label={action}
-        icon={ArrowRight}
-        disabled={blocked}
-        style={{ marginTop: 6 }}
-        onPress={() => submit()}
-      />
-      {unlock && (
-        <>
-          <Btn
-            kind="soft"
-            icon={Fingerprint}
-            disabled={blocked}
-            label={
-              demo
-                ? "Simulate fingerprint unlock"
-                : bioReady
-                  ? "Unlock with biometrics"
-                  : "Biometric unlock options"
+            accessibilityLabel={
+              demo ? "Sample master password" : "Master password"
             }
-            text={
-              demo
-                ? "Try fingerprint"
-                : bioReady
-                  ? "Unlock with biometrics"
-                  : "Biometric unlock options"
-            }
-            onPress={() => {
-              if (bioReady) return submit(true);
-              Keyboard.dismiss();
-              reveal(false);
-              setHint(!hint);
-              void s.refreshBiometrics();
+            value={demo ? "HimalDemo!42" : password}
+            onChangeText={setPassword}
+            onFocus={() => setFocus(true)}
+            onBlur={() => setFocus(false)}
+            secureTextEntry={!show}
+            editable={!demo && !blocked}
+            returnKeyType={creating ? "done" : "go"}
+            onSubmitEditing={() => {
+              if (!creating) submit();
             }}
           />
-          {hint && !bioReady && (
-            <T tone="muted" accessibilityLiveRegion="polite">
-              {s.biometricIssue ||
-                "Unlock with your password first. In Settings, choose Set up biometrics for this profile."}
-            </T>
-          )}
-          {!demo && (
+          <Btn
+            label={show ? "Hide password" : "Show password"}
+            icon={show ? EyeOff : Eye}
+            onPress={() => reveal(!show)}
+          />
+        </View>
+        {creating && (
+          <>
+            <T>Repeat master password</T>
+            <Input
+              importantForAutofill="no"
+              textContentType="none"
+              accessibilityLabel="Repeat master password"
+              value={repeat}
+              onChangeText={confirm}
+              secureTextEntry
+              editable={!s.busy}
+              onSubmitEditing={() => submit()}
+            />
+          </>
+        )}
+        {unlock && (
+          <>
             <Btn
-              kind="accent"
-              label="Forgot master password?"
-              text="Forgot master password?"
-              disabled={s.busy}
+              kind="soft"
+              icon={Fingerprint}
+              disabled={blocked}
+              label={
+                demo
+                  ? "Simulate fingerprint unlock"
+                  : bioReady
+                    ? "Unlock with biometrics"
+                    : "Biometric unlock options"
+              }
+              text={
+                demo
+                  ? "Try fingerprint"
+                  : bioReady
+                    ? "Unlock with biometrics"
+                    : "Biometric unlock options"
+              }
               onPress={() => {
+                if (bioReady) return submit(true);
                 Keyboard.dismiss();
-                setPassword("");
                 reveal(false);
-                setHelp(true);
+                setHint(!hint);
+                void s.refreshBiometrics();
               }}
             />
-          )}
-        </>
-      )}
-      {(s.setup || s.enrolling) && (
-        <Btn label="Cancel" text="Cancel" disabled={s.busy} onPress={s.lock} />
-      )}
-    </ScrollView>
+            {hint && !bioReady && (
+              <T tone="muted" accessibilityLiveRegion="polite">
+                {s.biometricIssue ||
+                  "Unlock with your password first. In Settings, choose Set up biometrics for this profile."}
+              </T>
+            )}
+            {!demo && (
+              <Btn
+                kind="accent"
+                label="Forgot master password?"
+                text="Forgot master password?"
+                disabled={s.busy}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setPassword("");
+                  reveal(false);
+                  setHelp(true);
+                }}
+              />
+            )}
+          </>
+        )}
+        {(s.setup || s.enrolling) && (
+          <Btn
+            label="Cancel"
+            text="Cancel"
+            disabled={s.busy}
+            onPress={s.lock}
+          />
+        )}
+      </ScrollView>
+      <View style={{ gap: 8, paddingTop: 10, paddingBottom: 6 }}>
+        {!!error && (
+          <T tone="warn" accessibilityLiveRegion="polite">
+            {error}
+          </T>
+        )}
+        <Btn
+          kind="solid"
+          text={
+            delay
+              ? "Try again in " + delay + "s"
+              : s.busy
+                ? "Please wait…"
+                : action
+          }
+          label={action}
+          icon={ArrowRight}
+          disabled={blocked}
+          onPress={() => submit()}
+        />
+      </View>
+    </>
   );
 }

@@ -1,5 +1,11 @@
 import React, { useState } from "react";
-import { View, Pressable, ScrollView, Keyboard } from "react-native";
+import {
+  View,
+  Pressable,
+  ScrollView,
+  Keyboard,
+  TouchableOpacity,
+} from "react-native";
 import {
   Plus,
   Search,
@@ -173,19 +179,19 @@ export function Vault() {
                     borderColor: c.line,
                   }}
                 >
-                  <Pressable
+                  <TouchableOpacity
+                    activeOpacity={0.7}
                     accessibilityRole="button"
                     accessibilityLabel={"Open " + e.title}
                     onPress={() => open(e)}
-                    style={({ pressed }) => ({
-                      opacity: pressed ? 0.58 : 1,
+                    style={{
                       flex: 1,
                       minHeight: p.simple ? 84 : 68,
                       paddingVertical: 8,
                       flexDirection: "row",
                       alignItems: "center",
                       gap: 11,
-                    })}
+                    }}
                   >
                     <Mark entry={e} />
                     <View style={{ flex: 1, gap: 3 }}>
@@ -196,7 +202,7 @@ export function Vault() {
                         {identifier(e)}
                       </T>
                     </View>
-                  </Pressable>
+                  </TouchableOpacity>
                   <Btn
                     icon={p.simple ? undefined : Copy}
                     label={"Copy " + e.title + " " + mainField(e).label}
