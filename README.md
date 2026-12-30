@@ -41,6 +41,17 @@ Only in Expo Go, select the intended profile and use **Forgot master password? â
 
 Expo Go cannot load SQLCipher. To test the native engine with a configured Android toolchain use `npx expo run:android --variant release`. On macOS with Xcode use `npx expo run:ios --configuration Release`. Use a clean generated native project after changing plugins. The Android app config removes internet permission, so use an embedded release bundle for native testing. See [Expo SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/) and [SecureStore](https://docs.expo.dev/versions/v58.0.0/sdk/securestore/).
 
+### Standalone Android preview
+
+The `preview` profile in `eas.json` builds a signed APK for direct installation. It uses the preview package ID, EAS-managed signing, an automatically incremented Android version code and an embedded JavaScript bundle. It does not submit to Google Play. Keep the same EAS project and signing key for updates.
+
+1. Run `npm run check`. Sign in with `npx eas-cli login` and confirm the project with `npx eas-cli project:info`. On the first build, link the project with `npx eas-cli init`.
+2. Run `npx eas-cli build --platform android --profile preview`. Keep the install link private. Download the APK from the completed EAS build on the test phone.
+3. Install alongside Expo Go. Open **Fold** in airplane mode with Metro disconnected. Check the **Local alpha** label, create a disposable profile, save a fictional entry, lock, force-stop and reopen. Verify password unlock and profile isolation.
+4. Enable biometrics in Settings. Confirm the password, lock and try biometric unlock. Cancel a prompt and check password fallback. Verify background locking and screen protection. See [the security checklist](docs/SECURITY.md) for the remaining device checks.
+
+The preview starts with separate storage. Never uninstall a build containing data you need. If Android rejects an update, check the signing identity and version code first.
+
 ## Source guide
 
 - **UI** â€” `App.tsx`, `src/ui.tsx`, `src/Unlock.tsx`, `src/Vault.tsx`, `src/Editor.tsx` and `src/Family.tsx`.

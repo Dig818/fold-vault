@@ -1,5 +1,14 @@
 node_modules/
 .expo/
+.playwright-cli/
+.eas/
+credentials.json
+*.keystore
+*.key
+*.apk
+*.aab
+*.zip
+*.tar.gz
 dist/
 android/
 ios/

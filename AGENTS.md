@@ -1,4 +1,6 @@
 # Fold
+For a new project chat, read docs/HANDOFF.md first for the product decisions, development snapshot and next phone checks. Compare the snapshot with current files and Git status before acting.
+
 Keep this repository suitable for public review. Use fictional data only. Never include user information, credentials, keys, database files or local backup archives in commits or logs.
 
 Follow the selected matte B+C direction and the pill dock. Keep visible labels, platform text scaling, 48 dp minimum controls, and simple mode. Scope all entries and searches to the active profile. Mask secrets on navigation. Run npm run check and verify the app at phone sizes before handoff.
