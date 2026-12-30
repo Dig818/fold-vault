@@ -1,0 +1,392 @@
+import React, { useState } from "react";
+import { View, Pressable, ScrollView, Keyboard } from "react-native";
+import {
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Copy,
+  Eye,
+  EyeOff,
+  Star,
+  ChevronDown,
+  LockKeyhole,
+  X,
+} from "lucide-react-native";
+import { useVault, current } from "./demo/store";
+import {
+  identifier,
+  mainField,
+  mask,
+  matches,
+  type Entry,
+  type Field,
+} from "./domain/model";
+import { Btn, Header, Input, Scroll, T, useInk, useSimple } from "./ui";
+function Mark({ entry }: { entry: Entry }) {
+  const c = useInk();
+  const letters =
+    ({ ig: "IG", tm: "58" } as Record<string, string>)[entry.id] ||
+    entry.title
+      .replace(/([a-z])([A-Z])/g, "$1 $2")
+      .split(/[ -]/)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join("")
+      .toUpperCase();
+  return (
+    <View
+      className="items-center justify-center"
+      style={{
+        width: 42,
+        height: 42,
+        borderRadius: 21,
+        backgroundColor: entry.pinned ? c.active : c.panel,
+        borderWidth: 1,
+        borderColor: c.line,
+      }}
+    >
+      <T size={14} bold tone={entry.pinned ? "gold" : "text"}>
+        {letters}
+      </T>
+    </View>
+  );
+}
+export function Vault() {
+  const c = useInk(),
+    s = useVault(),
+    p = current(s);
+  const [q, query] = useState(""),
+    [type, filter] = useState("All"),
+    [show, picker] = useState(false);
+  const options = ["All", "Favorites", ...new Set(p.items.map((e) => e.type))];
+  const found = p.items.filter(
+    (e) =>
+      (type === "All" ||
+        type === e.type ||
+        (type === "Favorites" && e.pinned)) &&
+      matches(e, q),
+  );
+  function open(e: Entry) {
+    Keyboard.dismiss();
+    s.open("Detail", e.id);
+  }
+  const add = () => s.open("Editor");
+  return (
+    <>
+      <Header title={p.simple ? "Passwords" : "Vault"}>
+        <Btn label="Add entry" icon={Plus} onPress={add} />
+      </Header>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Change profile"
+        onPress={() => s.open("Profiles")}
+        className="flex-row items-center"
+        style={{ gap: 7, minHeight: 48 }}
+      >
+        <T tone="gold" bold size={16}>
+          {p.name}
+        </T>
+        <ChevronDown color={c.gold} size={16} />
+      </Pressable>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: 16 }}
+      >
+        {!found.length && (
+          <View style={{ gap: 12, paddingVertical: 20 }}>
+            <T bold size={21}>
+              {p.items.length ? "No matches" : "No passwords yet"}
+            </T>
+            <Btn
+              label={p.items.length ? "Clear filters" : "Add first entry"}
+              kind="soft"
+              text={
+                p.items.length
+                  ? "Clear search and filters"
+                  : "Add a sample password"
+              }
+              onPress={
+                p.items.length
+                  ? () => {
+                      query("");
+                      filter("All");
+                    }
+                  : add
+              }
+            />
+          </View>
+        )}
+        {p.simple && found.length > 0 && (
+          <T tone="muted">Tap a name to see its password.</T>
+        )}
+        {[true, false].map((fav) => {
+          const rows = found.filter((e) => e.pinned === fav);
+          if (!rows.length) return null;
+          return (
+            <View key={String(fav)}>
+              {!p.simple && (
+                <View
+                  className="flex-row items-center"
+                  style={{ gap: 7, paddingVertical: 9 }}
+                >
+                  {fav && <Star color={c.gold} size={15} />}
+                  <T size={14} tone="muted">
+                    {fav ? "Favorites" : "Other entries"}
+                  </T>
+                </View>
+              )}
+              {rows.map((e) => (
+                <View
+                  key={e.id}
+                  className="flex-row items-center"
+                  style={{ borderBottomWidth: 1, borderColor: c.line }}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={"Open " + e.title}
+                    onPress={() => open(e)}
+                    style={({ pressed }) => ({
+                      opacity: pressed ? 0.58 : 1,
+                      flex: 1,
+                      minHeight: p.simple ? 84 : 68,
+                      paddingVertical: 8,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 11,
+                    })}
+                  >
+                    <Mark entry={e} />
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <T bold size={p.simple ? 19 : 16}>
+                        {e.title}
+                      </T>
+                      <T mono size={13} tone="muted" numberOfLines={1}>
+                        {identifier(e)}
+                      </T>
+                    </View>
+                  </Pressable>
+                  <Btn
+                    icon={p.simple ? undefined : Copy}
+                    label={"Copy " + e.title + " " + mainField(e).label}
+                    text={p.simple ? "Copy" : undefined}
+                    kind={p.simple ? "accent" : "plain"}
+                    onPress={() => s.copy(mainField(e).label)}
+                  />
+                </View>
+              ))}
+            </View>
+          );
+        })}
+      </ScrollView>
+      {show && (
+        <View
+          className="flex-row flex-wrap"
+          style={{ gap: 6, paddingBottom: 8 }}
+        >
+          {options.map((k) => (
+            <Btn
+              label={k}
+              key={k}
+              text={k}
+              kind={k === type ? "solid" : "soft"}
+              onPress={() => {
+                filter(k);
+                picker(false);
+              }}
+            />
+          ))}
+        </View>
+      )}
+      <View className="flex-row items-center" style={{ gap: 8, marginTop: 6 }}>
+        <View
+          className="flex-row items-center"
+          style={{
+            flex: 1,
+            backgroundColor: c.panel,
+            paddingLeft: 12,
+            borderRadius: 15,
+          }}
+        >
+          <Search color={c.muted} size={19} />
+          <Input
+            accessibilityLabel="Search vault"
+            style={{ flex: 1, minWidth: 0 }}
+            placeholder={type === "All" ? "Search passwords" : "Search " + type}
+            value={q}
+            onChangeText={query}
+            onFocus={() => picker(false)}
+            onSubmitEditing={() => {
+              if (found.length) open(found[0]);
+            }}
+          />
+          {q || type !== "All" ? (
+            <Btn
+              label="Clear search"
+              icon={X}
+              onPress={() => {
+                query("");
+                filter("All");
+              }}
+            />
+          ) : null}
+        </View>
+        {!p.simple && (
+          <Btn
+            label="Filter categories"
+            icon={SlidersHorizontal}
+            kind={type !== "All" || show ? "solid" : "soft"}
+            onPress={() => {
+              Keyboard.dismiss();
+              picker(!show);
+            }}
+          />
+        )}
+      </View>
+    </>
+  );
+}
+function Line({ field: f, type }: { field: Field; type: Entry["type"] }) {
+  const [visible, reveal] = useState(false),
+    c = useInk(),
+    simple = useSimple(),
+    copy = useVault((s) => s.copy);
+  const secret = f.kind === "secret",
+    stack = secret || simple || f.value.length > 19;
+  return (
+    <View
+      style={{
+        flexDirection: simple ? "column" : "row",
+        alignItems: simple ? "stretch" : "center",
+        borderBottomWidth: 1,
+        borderColor: c.line,
+        paddingVertical: 4,
+      }}
+    >
+      <View
+        style={{
+          flex: simple ? undefined : 1,
+          flexDirection: stack ? "column" : "row",
+          justifyContent: "space-between",
+          gap: 6,
+          paddingVertical: 7,
+        }}
+      >
+        <T tone="muted" size={14}>
+          {f.label}
+        </T>
+        <T
+          mono
+          size={simple ? 18 : 15}
+          style={{ flexShrink: 1, textAlign: stack ? "left" : "right" }}
+        >
+          {secret && !visible ? mask(f, type) : f.value}
+        </T>
+      </View>
+      <View className="flex-row items-center">
+        {secret && (
+          <Btn
+            grow={simple}
+            label={(visible ? "Hide " : "Show ") + f.label}
+            icon={visible ? EyeOff : Eye}
+            text={simple ? (visible ? "Hide" : "Show") : undefined}
+            onPress={() => reveal(!visible)}
+          />
+        )}
+        <Btn
+          grow={simple}
+          icon={Copy}
+          text={simple ? "Copy" : undefined}
+          label={"Copy " + f.label}
+          onPress={() => copy(f.label)}
+        />
+      </View>
+    </View>
+  );
+}
+export function Detail({ entry: e }: { entry: Entry }) {
+  const s = useVault(),
+    c = useInk(),
+    quick = mainField(e);
+  return (
+    <>
+      <View className="flex-row items-center justify-between">
+        <Btn
+          label="Back to vault"
+          text="Back"
+          onPress={() => s.open("Vault")}
+        />
+        <View className="flex-row items-center">
+          <Btn
+            label="Edit entry"
+            text="Edit"
+            onPress={() => s.open("Editor", e.id)}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={e.pinned ? "Unpin" : "Pin"}
+            style={{
+              width: 48,
+              height: 48,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+            onPress={() => s.pin(e.id)}
+          >
+            <Star color={c.gold} fill={e.pinned ? c.gold : "none"} size={22} />
+          </Pressable>
+        </View>
+      </View>
+      <Scroll>
+        <View
+          className="flex-row items-center"
+          style={{ gap: 12, marginVertical: 10 }}
+        >
+          <Mark entry={e} />
+          <View style={{ flex: 1 }}>
+            <T bold size={26}>
+              {e.title}
+            </T>
+            <T tone="muted" size={14}>
+              {current(s).name} · {e.type}
+            </T>
+          </View>
+        </View>
+        {[true, false].map((secret) => {
+          const fields = e.fields.filter(
+            (f) => (f.kind === "secret") === secret && f.value,
+          );
+          return fields.length ? (
+            <View key={String(secret)}>
+              <T tone="gold" bold size={14}>
+                {secret ? "Passwords and codes" : "Account details"}
+              </T>
+              {fields.map((f, i) => (
+                <Line field={f} type={e.type} key={i} />
+              ))}
+            </View>
+          ) : null;
+        })}
+      </Scroll>
+      <View
+        className="flex-row items-center"
+        style={{ gap: 8, paddingVertical: 10 }}
+      >
+        <Btn
+          grow
+          label="Quick copy"
+          icon={Copy}
+          text={"Copy " + quick.label.toLowerCase()}
+          kind="solid"
+          onPress={() => s.copy(quick.label)}
+        />
+        <Btn
+          icon={LockKeyhole}
+          label="Lock vault"
+          kind="soft"
+          onPress={s.lock}
+        />
+      </View>
+    </>
+  );
+}
