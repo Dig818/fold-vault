@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { service } from "./platform";
+import React, { useEffect, useState } from "react";
 import { View, ScrollView } from "react-native";
 import Svg, { Path, Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import {
@@ -9,7 +10,7 @@ import {
   ChevronDown,
 } from "lucide-react-native";
 import { Btn, T, Input, useInk } from "./ui";
-import { useVault, current } from "./demo/store";
+import { useVault, current } from "./store";
 // Fixed contour paths are shared between mounts.
 function contour(r: number) {
   let d = "";
@@ -77,6 +78,183 @@ function Engraving() {
   );
 }
 export function Unlock() {
+  return service ? <DeviceUnlock /> : <DemoUnlock />;
+}
+function DeviceUnlock() {
+  const s = useVault(),
+    p = current(s),
+    creating = !!s.setup || !s.profiles.length;
+  const [name, setName] = useState(s.setup?.name ?? "Personal");
+  const [password, setPassword] = useState(""),
+    [repeat, confirm] = useState("");
+  const [show, reveal] = useState(false),
+    [error, warn] = useState(""),
+    [now, tick] = useState(Date.now);
+  const h = s.headers.find((x) => x.id === p.id);
+  const delay = Math.max(0, Math.ceil(((h?.until ?? 0) - now) / 1000));
+  useEffect(() => {
+    if (!h?.until) return;
+    tick(Date.now());
+    const timer = setInterval(() => tick(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, [h?.until]);
+  function submit(bio = false) {
+    if (s.busy || delay) return;
+    if (!bio) {
+      if (creating && !name.trim()) return warn("Choose a profile name.");
+      if (
+        !password ||
+        (creating && (Array.from(password).length < 15 || !password.trim()))
+      )
+        return warn(
+          creating
+            ? "Use at least 15 characters."
+            : "Enter the master password.",
+        );
+      if (creating && password !== repeat)
+        return warn("The two passwords do not match.");
+    }
+    warn("");
+    confirm("");
+    setPassword("");
+    reveal(false);
+    void s.enter(
+      bio ? null : password,
+      creating ? name : undefined,
+      s.setup?.simple,
+    );
+  }
+  return (
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{
+        flexGrow: 1,
+        justifyContent: "space-evenly",
+        gap: 12,
+        paddingVertical: 12,
+      }}
+    >
+      {!creating && (
+        <Btn
+          label="Choose profile"
+          text={p.name}
+          icon={ChevronDown}
+          kind="soft"
+          style={{
+            alignSelf: "center",
+            borderRadius: 28,
+            paddingHorizontal: 18,
+          }}
+          onPress={() => s.open("Profiles")}
+        />
+      )}
+      <Engraving />
+      <T accessibilityRole="header" size={31} bold>
+        {creating
+          ? "Create your vault"
+          : s.enrolling
+            ? "Confirm it’s you"
+            : "Vault locked"}
+      </T>
+      {creating ? (
+        <>
+          <T tone="muted">
+            Use a nickname visible on the lock screen. Choose a long passphrase
+            you can remember. There’s no reset or backup yet.
+          </T>
+          <T>Profile name</T>
+          <Input
+            value={name}
+            onChangeText={setName}
+            maxLength={28}
+            accessibilityLabel="Profile name"
+            editable={!s.busy}
+          />
+        </>
+      ) : (
+        <T tone="muted">
+          {s.enrolling
+            ? "Confirm the master password to enable biometric unlock for "
+            : "Enter the master password for "}
+          {p.name}.
+        </T>
+      )}
+      <T>{creating ? "Master password · 15+ characters" : "Master password"}</T>
+      <View className="flex-row items-center" style={{ gap: 6 }}>
+        <Input
+          style={{ flex: 1, fontFamily: "Plex" }}
+          importantForAutofill="no"
+          textContentType="none"
+          accessibilityLabel="Master password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry={!show}
+          editable={!s.busy && !delay}
+          onSubmitEditing={() => {
+            if (!creating) submit();
+          }}
+        />
+        <Btn
+          label={show ? "Hide password" : "Show password"}
+          icon={show ? EyeOff : Eye}
+          onPress={() => reveal(!show)}
+        />
+      </View>
+      {creating && (
+        <>
+          <T>Repeat master password</T>
+          <Input
+            importantForAutofill="no"
+            textContentType="none"
+            accessibilityLabel="Repeat master password"
+            value={repeat}
+            onChangeText={confirm}
+            secureTextEntry
+            editable={!s.busy}
+            onSubmitEditing={() => submit()}
+          />
+        </>
+      )}
+      {!!error && <T tone="warn">{error}</T>}
+      {s.busy || delay ? (
+        <T bold tone="gold" accessibilityLiveRegion="polite">
+          {delay
+            ? "Try again in " + delay + "s"
+            : "Opening vault… This can take a moment."}
+        </T>
+      ) : (
+        <>
+          <Btn
+            kind="solid"
+            label={creating ? "Create vault" : "Unlock vault"}
+            text={
+              creating
+                ? "Create vault"
+                : s.enrolling
+                  ? "Confirm and enable"
+                  : "Unlock vault"
+            }
+            icon={ArrowRight}
+            onPress={() => submit()}
+          />
+          {(s.setup || s.enrolling) && (
+            <Btn label="Cancel" text="Cancel" onPress={s.lock} />
+          )}
+          {!creating && !s.enrolling && h?.biometric && s.capable && (
+            <Btn
+              label="Unlock with biometrics"
+              text="Unlock with biometrics"
+              icon={Fingerprint}
+              kind="soft"
+              onPress={() => submit(true)}
+            />
+          )}
+        </>
+      )}
+    </ScrollView>
+  );
+}
+function DemoUnlock() {
   const c = useInk(),
     s = useVault(),
     p = current(s),

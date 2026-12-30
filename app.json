@@ -2,10 +2,25 @@
   "expo": {
     "name": "Fold",
     "slug": "fold-vault",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "plugins": [
+      ["expo-sqlite", { "useSQLCipher": true }],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false,
+          "faceIDPermission": "Use Face ID to unlock your chosen Fold profile."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Use Face ID to unlock your chosen Fold profile."
+        }
+      ]
+    ],
     "updates": {
       "enabled": false
     },

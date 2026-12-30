@@ -1,4 +1,5 @@
 import "./global.css";
+import { service, testing } from "./src/platform";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -19,7 +20,7 @@ import { Detail, Vault } from "./src/Vault";
 import { Editor } from "./src/Editor";
 import { Profiles, Settings, Recovery, Generator } from "./src/Family";
 import { useInk, T, Btn, Dock } from "./src/ui";
-import { useVault, current } from "./src/demo/store";
+import { useVault, current } from "./src/store";
 function Notice({ label, end }: { label: string; end: number }) {
   const [now, set] = useState(Date.now);
   useEffect(() => {
@@ -50,6 +51,13 @@ function Notice({ label, end }: { label: string; end: number }) {
 function Screen() {
   const s = useVault(),
     item = current(s).items.find((e) => e.id === s.entry);
+  if (!s.ready)
+    return (
+      <View className="flex-1 justify-center">
+        <T>Starting Fold…</T>
+        {!s.busy && <Btn text="Retry" label="Retry" onPress={s.initialize} />}
+      </View>
+    );
   if (s.page === "Profiles") return <Profiles />;
   if (s.locked) return <Unlock />;
   switch (s.page) {
@@ -75,9 +83,26 @@ export default function App() {
   const c = useInk(),
     s = useVault(),
     { width } = useWindowDimensions();
+  const idleTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const touch = React.useCallback(() => {
+    clearTimeout(idleTimer.current);
+    if (service && !useVault.getState().locked)
+      idleTimer.current = setTimeout(useVault.getState().lock, s.idle * 1000);
+  }, [s.idle]);
   useEffect(() => {
+    touch();
+    return () => clearTimeout(idleTimer.current);
+  }, [touch, s.locked]);
+  useEffect(() => {
+    void useVault.getState().initialize();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state !== "active") useVault.getState().lock();
+      if (
+        state === "background" ||
+        (state === "inactive" && !useVault.getState().busy)
+      )
+        useVault.getState().lock();
     });
     return () => subscription.remove();
   }, []);
@@ -85,6 +110,8 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView
+        onTouchStart={touch}
+        onTouchMove={touch}
         style={{
           flex: 1,
           backgroundColor:
@@ -112,9 +139,20 @@ export default function App() {
             size={12}
             style={{ textAlign: "center", paddingVertical: 4 }}
           >
-            Fold preview · Use fake details only
+            {service
+              ? testing
+                ? "Expo Go · Test data only · No SQLCipher"
+                : "Local alpha · Test data only"
+              : "Fold preview · Use fake details only"}
           </T>
-          <Screen key={s.active + s.page + (s.entry || "")} />
+          {!!s.message && (
+            <T accessibilityLiveRegion="polite" tone="warn">
+              {s.message}
+            </T>
+          )}
+          <Screen
+            key={s.active + s.page + (s.entry || "") + ":" + s.revision}
+          />
           {s.notice && <Notice key={s.notice.end} {...s.notice} />}
           {!s.locked && ["Vault", "Profiles", "Settings"].includes(s.page) && (
             <Dock />

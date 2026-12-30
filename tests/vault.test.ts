@@ -1,6 +1,6 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { useVault, current } from "../src/demo/store";
+import { useVault, current } from "../src/store";
 import { mask, matches, identifier, blank } from "../src/domain/model";
 const get = useVault.getState;
 beforeEach(() => useVault.setState(useVault.getInitialState(), true));

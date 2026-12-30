@@ -1,0 +1,143 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { randomBytes } from "node:crypto";
+import { VaultService, type Device } from "../src/domain/vault";
+import { sqlite, type Connection } from "../src/storage/sqlite";
+import { examples } from "../src/demo/fixtures";
+import { encode, decode, derive, unwrap } from "../src/domain/crypto";
+
+const password = "fictional passphrase for tests";
+function harness(t: import("node:test").TestContext, go = true) {
+  const folder = mkdtempSync(join(tmpdir(), "fold-test-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const keys = new Map<string, Uint8Array>();
+  const device: Device = {
+    ...sqlite(go, async (file) => {
+      const db = new DatabaseSync(join(folder, file));
+      return {
+        closeAsync: async () => db.close(),
+        execAsync: async (sql: string) => db.exec(sql),
+        getFirstAsync: async (sql: string) => db.prepare(sql).get() ?? null,
+        getAllAsync: async (sql: string) => db.prepare(sql).all(),
+        runAsync: async (sql: string, ...values: string[]) =>
+          db.prepare(sql).run(...values),
+      } as unknown as Connection;
+    }),
+    random: (n) => new Uint8Array(randomBytes(n)),
+    async enroll(id, key) {
+      keys.set(id, key.slice());
+    },
+    async recover(id) {
+      const key = keys.get(id);
+      if (!key) throw Error();
+      return key.slice();
+    },
+    async revoke(id) {
+      keys.delete(id);
+    },
+  };
+  return { folder, device, keys, service: new VaultService(device) };
+}
+test("encrypted saves survive reopen and cover names, fields and Unicode", async (t) => {
+  const { service, folder, device } = harness(t);
+  const p = await service.create("Test", password, true);
+  p.items = examples()[0].items;
+  p.items[0].fields[0].value = "परीक्षण ㊗️";
+  await service.save(p);
+  service.lock();
+  await assert.rejects(service.save(p));
+  const files = readdirSync(folder);
+  assert.equal(files.length, 2);
+  for (const file of files) {
+    const raw = readFileSync(join(folder, file));
+    for (const text of [
+      password,
+      "MeroShare",
+      "परीक्षण",
+      "routerDemo",
+      "4242 4242 4242",
+      "aarav@example.com",
+    ])
+      assert.ok(!raw.includes(text));
+  }
+  assert.deepEqual(await new VaultService(device).unlock(p.id, password), p);
+});
+test("native vault refuses a SQLite engine without SQLCipher", async (t) => {
+  const { service } = harness(t, false);
+  await assert.rejects(
+    service.create("Test", password, false),
+    /Missing SQLCipher/,
+  );
+  assert.deepEqual(await service.list(), []);
+});
+test("five failures persist a per-profile delay across restarts", async (t) => {
+  const { service, device } = harness(t);
+  const p = await service.create("One", password, false);
+  service.lock();
+  for (let i = 0; i < 5; i++)
+    await assert.rejects(
+      service.unlock(p.id, "bad"),
+      /Could not unlock|Five failed/,
+    );
+  const [h] = await device.list();
+  assert.ok(h.until > Date.now());
+  await assert.rejects(new VaultService(device).unlock(p.id, password), /Wait/);
+  await device.put({ ...h, until: Date.now() - 1 }, false);
+  await service.unlock(p.id, password);
+  assert.equal((await service.list())[0].until, 0);
+});
+test("biometric adapter is opt-in and master password survives lost enrollment", async (t) => {
+  const { service, keys } = harness(t);
+  const p = await service.create("One", password, false);
+  service.lock();
+  await assert.rejects(service.unlock(p.id, null));
+  await service.unlock(p.id, password);
+  await service.biometrics(true);
+  service.lock();
+  assert.deepEqual(await service.unlock(p.id, null), p);
+  service.lock();
+  keys.clear();
+  await assert.rejects(service.unlock(p.id, null), /master password/);
+  await service.unlock(p.id, password);
+  await service.biometrics(false);
+  assert.equal((await service.list())[0].biometric, false);
+});
+test("tampering, swapping profiles and stale keys never yield a session", async (t) => {
+  const { service, device } = harness(t);
+  const a = await service.create("One", password, false);
+  service.lock();
+  const b = await service.create("Two", password, true);
+  await assert.rejects(service.save(a));
+  service.lock();
+  const [ha, hb] = await device.list();
+  const kek = await derive(password, ha.salt);
+  const key = unwrap(kek, ha);
+  const box = encode(device.random, key, a);
+  assert.notEqual(box, encode(device.random, key, a));
+  assert.throws(() => decode(key, hb, box));
+  assert.throws(() =>
+    decode(key, ha, (box[0] === "0" ? "1" : "0") + box.slice(1)),
+  );
+  assert.throws(() => unwrap(kek, { ...ha, name: "Changed" }));
+  const read = device.read;
+  device.read = async (_id, k) => read(b.id, k);
+  await assert.rejects(service.unlock(a.id, password));
+  await assert.rejects(service.save(a));
+});
+test("a lock racing with authentication cancels the pending session", async (t) => {
+  const { service, device } = harness(t);
+  const p = await service.create("One", password, false);
+  service.lock();
+  const read = device.read;
+  device.read = async (id, key) => {
+    const box = await read(id, key);
+    service.lock();
+    return box;
+  };
+  await assert.rejects(service.unlock(p.id, password), /Unlock again/);
+  await assert.rejects(service.save(p));
+});

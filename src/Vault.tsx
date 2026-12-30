@@ -12,7 +12,7 @@ import {
   LockKeyhole,
   X,
 } from "lucide-react-native";
-import { useVault, current } from "./demo/store";
+import { useVault, current } from "./store";
 import {
   identifier,
   mainField,

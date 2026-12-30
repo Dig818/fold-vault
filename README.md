@@ -1,57 +1,46 @@
 # Fold
 
-A mobile password manager prototype for people who share the work of looking after family accounts. Personal keeps frequently used credentials one tap away. Mum uses larger labels and spells out actions like **Show** and **Copy**.
+A local-first mobile password manager for people who help look after family accounts. The main vault keeps frequent logins within thumb reach. Simple mode uses larger type and spells out actions like **Show** and **Copy**.
 
-> **Interactive demo. Use made-up details only.** Anyone can unlock any profile. Data lives in memory, including while the lock screen is visible. Reloading resets everything. No real passwords should be entered here.
+> **0.2 alpha · Use fictional data only.** The mobile app now saves local encrypted test vaults. There is no recovery, backup or migration between Expo Go and standalone builds. Losing your passphrase or app data may permanently lock you out. This project has not had an independent security review.
 
 <p>
-  <img src="docs/lock.png" alt="Fold unlock screen with the Personal profile selected" width="30%" />
-  <img src="docs/vault.png" alt="Personal vault with favorites and bottom search" width="30%" />
+  <img src="docs/lock.png" alt="Design preview of Fold's lock screen" width="30%" />
+  <img src="docs/vault.png" alt="Preview of personal vault with favorites and bottom search" width="30%" />
   <img src="docs/mum.png" alt="Simple mode with larger type and labeled copy buttons" width="30%" />
 </p>
 
-## Take a short tour
+*Screens from the fictional web demo. On a phone, Fold starts with a new, empty vault.*
 
-1. Tap **Unlock vault** with the prefilled sample. Search for `mrshr` to find MeroShare. Open it to reveal the password and transaction PIN independently.
-2. Use **+** to try a trading account, card, Wi-Fi network, developer account, general login or custom entry. Star an entry to keep it at the top.
-3. Open **Profiles → Mum → Unlock vault**. The wording, controls and entries change. Each profile has its own Simple mode setting. **New profile** starts with an empty list.
-4. Try **Settings → Backup and restore**. Make a practice copy, edit an entry and restore the earlier version. The restored profile appears alongside the original. This only works within the current session.
+## Test on a phone
 
-Copy feedback, the generator, fingerprint prompt and unlock flow are simulations. Fold does not touch the system clipboard, save credentials, authenticate users or upload backups. Profile switching separates the displayed lists only.
-
-## Run locally
-
-Tested with Node 22.17.0 and npm. Initial dependency installation requires registry access.
+Use Node 22.17.0 or a compatible newer version and Expo Go for **SDK 58**. Installing dependencies needs registry access. Use a trusted network for development.
 
 ```sh
 npm ci
 npm run check
-npm run web
+npm start -- --port 8098
 ```
 
-The web preview runs the same React Native components through React Native Web. Expo uses a local development server. To check production JavaScript bundles for all targets, run `npx expo export --platform all`. Exporting bundles does not produce a signed mobile app.
+1. Connect your phone and computer to the same local network. Scan the printed QR code in Expo Go on Android or Camera on iOS. The development server delivers code over the LAN. Keep it running during testing.
+2. Create a profile with an alias and a unique **test** passphrase of at least 15 characters. Try a trading, card, Wi-Fi, developer, login or custom entry. Lock, reload and unlock with the passphrase.
+3. In **Settings**, try Simple mode and the idle lock. If supported, choose **Set up biometrics**, read the shared-device warning and confirm your master password. Lock again and test both biometric unlock and password fallback.
+4. Add a second profile from **Profiles**. Check that its searches return only its own entries.
 
-| Stack | Version |
+| Runtime | Local behavior |
 | --- | --- |
-| Expo | 54.0.33 |
-| React Native / React | 0.81.5 / 19.1.0 |
-| NativeWind / Tailwind CSS | 4.2.1 / 3.4.17 |
-| TypeScript | 5.9.3 |
-| Zustand / Zod | 5.0.8 / 4.1.12 |
+| Expo Go 58 | Separate test SQLite files with authenticated encrypted payloads. No SQLCipher. Protected biometric storage depends on the host. iOS Expo Go uses password unlock. |
+| Standalone Android / iOS | Requires SQLCipher for each profile database, plus the same entry encryption. Biometric unlock requires supported enrolled hardware. |
+| Web (`npm run web`) | In-memory UI demo with fictional data and simulated unlock. |
+
+Expo Go cannot load SQLCipher. To test the native engine with a configured Android toolchain use `npx expo run:android --variant release`. On macOS with Xcode use `npx expo run:ios --configuration Release`. Use a clean generated native project after changing plugins. The Android app config removes internet permission, so use an embedded release bundle for native testing. See [Expo SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/) and [SecureStore](https://docs.expo.dev/versions/v58.0.0/sdk/securestore/).
 
 ## Source guide
 
-| Path | Responsibility |
-| --- | --- |
-| `App.tsx` | Screen routing, safe areas, fonts and background lock view |
-| `src/ui.tsx` | Color tokens, typography, controls and pill navigation |
-| `src/Unlock.tsx`, `src/Vault.tsx`, `src/Editor.tsx` | Unlock, search, detail and editing |
-| `src/Family.tsx` | Profiles, settings, generator preview and recovery rehearsal |
-| `src/domain/model.ts` | Templates, validation, display masking and search |
-| `src/demo/` | Fictional entries and in-memory state |
-| `src/domain/backup.ts` | Future interface for transferring encrypted snapshots |
-| `tests/` | Profile boundaries, search, display masking, recovery and configuration |
+- **UI** — `App.tsx`, `src/ui.tsx`, `src/Unlock.tsx`, `src/Vault.tsx`, `src/Editor.tsx` and `src/Family.tsx`.
+- **State and domain** — `src/store.ts`, `src/domain/model.ts`, `src/domain/vault.ts`. The web demo uses `src/demo/fixtures.ts`.
+- **Encryption and device services** — `src/domain/crypto.ts` and `src/platform.native.ts`.
+- **Persistence** — `src/storage/sqlite.ts`. Test adapters exercise the SQL with temporary Node SQLite databases.
+- **Toolchain** — Expo 58.1.5, React Native 0.88.2, React 19.3.0, NativeWind 4.2.7, TypeScript 5.9.3, Zustand and Zod.
 
-## Next milestone
-
-The [recovery design](docs/RECOVERY.md) covers the local security work required before real storage, followed by optional manual backup and restore. The current app has no Firebase integration or background sync. Please use fictional data in issues, screenshots and test cases.
+Read the [local security model](docs/SECURITY.md), [proposed recovery flow](docs/RECOVERY.md) and [roadmap](docs/ROADMAP.md). Planned work includes Nepali, additional languages, public releases and Google Play. Clipboard feedback remains simulated. The practice backup and example generator are web-only. There is no Firebase integration or analytics.

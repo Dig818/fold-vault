@@ -17,7 +17,7 @@ import {
   Settings2,
   LockKeyhole,
 } from "lucide-react-native";
-import { current, useVault } from "./demo/store";
+import { current, useVault } from "./store";
 const dark = {
   bg: "#1C1B19",
   panel: "#292825",

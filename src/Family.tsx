@@ -1,3 +1,4 @@
+import { service } from "./platform";
 import React, { useState } from "react";
 import { View } from "react-native";
 import {
@@ -9,7 +10,7 @@ import {
   UserRound,
   Copy,
 } from "lucide-react-native";
-import { current, useVault } from "./demo/store";
+import { current, useVault } from "./store";
 import { Btn, T, Scroll, Input, Header } from "./ui";
 export function Profiles() {
   const s = useVault(),
@@ -91,9 +92,85 @@ export function Profiles() {
             />
           ))}
         <T size={13} tone="muted">
-          Preview profiles organize examples only. Anyone can open either demo.
+          {service
+            ? "Each profile has its own master password. Names are visible while locked."
+            : "Preview profiles organize examples only. Anyone can open either demo."}
         </T>
       </Scroll>
+    </>
+  );
+}
+function DeviceSettings() {
+  const s = useVault(),
+    h = s.headers.find((x) => x.id === s.active);
+  const [confirm, ask] = useState(false);
+  const enabled = h?.biometric ?? false;
+  return (
+    <>
+      <T bold size={18}>
+        Local security
+      </T>
+      <Btn
+        kind="soft"
+        label="Auto-lock"
+        text={
+          "Lock after " +
+          (s.idle < 60 ? s.idle + " seconds" : s.idle / 60 + " min") +
+          " idle"
+        }
+        onPress={() =>
+          useVault.setState({
+            idle: s.idle === 30 ? 60 : s.idle === 60 ? 300 : 30,
+          })
+        }
+      />
+      <T tone="muted">
+        Fold locks when you leave the app. The timer applies until restart.
+      </T>
+      <T bold>Biometric unlock · {enabled ? "On" : "Off"}</T>
+      {enabled ? (
+        <Btn
+          label="Turn off biometrics"
+          text="Turn off biometrics"
+          kind="soft"
+          onPress={() => s.biometric(false)}
+        />
+      ) : s.capable ? (
+        confirm ? (
+          <>
+            <T tone="warn">
+              Anyone whose biometrics are enrolled on this phone may open this
+              profile. Keep your master password for fallback.
+            </T>
+            <Btn
+              label="Enable for this profile"
+              text="Enable for this profile"
+              kind="solid"
+              onPress={() => {
+                ask(false);
+                void s.biometric(true);
+              }}
+            />
+            <Btn label="Cancel" text="Cancel" onPress={() => ask(false)} />
+          </>
+        ) : (
+          <Btn
+            label="Set up biometrics"
+            text="Set up biometrics"
+            kind="soft"
+            onPress={() => ask(true)}
+          />
+        )
+      ) : (
+        <T tone="muted">
+          Protected biometric storage is unavailable in this build or on this
+          device. Use the master password.
+        </T>
+      )}
+      <T tone="muted">
+        This device only. There is no backup or password reset yet. Copy actions
+        are simulated.
+      </T>
     </>
   );
 }
@@ -122,30 +199,38 @@ export function Settings() {
           text={"Theme · " + (s.light ? "Porcelain" : "Obsidian")}
           onPress={() => useVault.setState({ light: !s.light })}
         />
-        <Btn
-          label="Clipboard countdown"
-          kind="soft"
-          text={"Copy timer · " + s.limit + " seconds"}
-          onPress={() => useVault.setState({ limit: s.limit === 30 ? 60 : 30 })}
-        />
-        <T bold size={18} style={{ marginTop: 8 }}>
-          Tools
-        </T>
-        <Btn
-          label="Backup and restore"
-          icon={Cloud}
-          kind="soft"
-          text="Backup and restore"
-          onPress={() => s.open("Recovery")}
-        />
-        <Btn
-          label="Generator"
-          icon={KeyRound}
-          text="Password generator"
-          kind="soft"
-          onPress={() => s.open("Generator")}
-        />
-        <T tone="muted">Demo only. No changes are saved after a restart.</T>
+        {service ? (
+          <DeviceSettings />
+        ) : (
+          <>
+            <Btn
+              label="Clipboard countdown"
+              kind="soft"
+              text={"Copy timer · " + s.limit + " seconds"}
+              onPress={() =>
+                useVault.setState({ limit: s.limit === 30 ? 60 : 30 })
+              }
+            />
+            <T bold size={18} style={{ marginTop: 8 }}>
+              Tools
+            </T>
+            <Btn
+              label="Backup and restore"
+              icon={Cloud}
+              kind="soft"
+              text="Backup and restore"
+              onPress={() => s.open("Recovery")}
+            />
+            <Btn
+              label="Generator"
+              icon={KeyRound}
+              text="Password generator"
+              kind="soft"
+              onPress={() => s.open("Generator")}
+            />
+            <T tone="muted">Demo only. No changes are saved after a restart.</T>
+          </>
+        )}
       </Scroll>
     </>
   );

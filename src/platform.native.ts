@@ -1,0 +1,65 @@
+import { Platform } from "react-native";
+import { isRunningInExpoGo } from "expo";
+import { getRandomValues } from "expo-crypto";
+import * as Auth from "expo-local-authentication";
+import * as Store from "expo-secure-store";
+import * as Screen from "expo-screen-capture";
+import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
+import { equalBytes } from "@noble/ciphers/utils.js";
+import { VaultService } from "./domain/vault";
+import { openDatabaseAsync } from "expo-sqlite";
+import { sqlite } from "./storage/sqlite";
+
+export const testing = isRunningInExpoGo();
+const scope = testing ? "fold.go.v1" : "fold.v1";
+const keyName = (id: string) => scope + "." + id;
+const options: Store.SecureStoreOptions = {
+  keychainService: scope + ".biometric",
+  requireAuthentication: true,
+  authenticationPrompt: "Unlock your Fold profile",
+  keychainAccessible: Store.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+};
+export async function available() {
+  try {
+    return (
+      !(testing && Platform.OS === "ios") &&
+      (await Store.isAvailableAsync()) &&
+      (await Auth.hasHardwareAsync()) &&
+      (await Auth.isEnrolledAsync()) &&
+      Store.canUseBiometricAuthentication()
+    );
+  } catch {
+    return false;
+  }
+}
+async function recover(id: string) {
+  if (!(await available())) throw new Error("Unavailable");
+  const raw = await Store.getItemAsync(keyName(id), options);
+  if (!raw || !/^[0-9a-f]{64}$/.test(raw)) throw new Error("Missing key");
+  return hexToBytes(raw);
+}
+export const service = new VaultService({
+  ...sqlite(testing, (name) =>
+    openDatabaseAsync(name, { useNewConnection: true }),
+  ),
+  random: (size) => getRandomValues(new Uint8Array(size)),
+  recover,
+  async enroll(id, key) {
+    if (!(await available())) throw new Error("Unavailable");
+    await Store.setItemAsync(keyName(id), bytesToHex(key), options);
+    // On iOS creation alone does not prompt. Verify a protected read.
+    if (Platform.OS === "ios") {
+      const read = await recover(id);
+      try {
+        if (!equalBytes(read, key)) throw new Error("Invalid key");
+      } finally {
+        read.fill(0);
+      }
+    }
+  },
+  revoke: (id) => Store.deleteItemAsync(keyName(id), options),
+});
+export async function protect() {
+  await Screen.preventScreenCaptureAsync("fold");
+  if (Platform.OS === "ios") await Screen.enableAppSwitcherProtectionAsync(1);
+}

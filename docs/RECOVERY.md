@@ -1,6 +1,6 @@
 # Losing a phone without losing the vault
 
-**Design proposal only.** The current preview makes one in-memory practice copy per profile. Closing the session loses the copy. The TypeScript transport interface neither encrypts data nor connects to any service.
+**Future design only.** Mobile vaults persist locally without backups. The web demo makes one in-memory practice copy per profile. Closing the session loses that copy. The TypeScript transport interface neither encrypts data nor connects to any service. See [local security](SECURITY.md) for the current implementation.
 
 ## What should need a connection?
 
@@ -13,7 +13,7 @@
 
 Use manual, versioned snapshots first. A mistaken edit or deletion should leave an earlier good version available. Show the last **confirmed** backup per profile, including when there is none. Changes made after that time remain only on the device. If the phone is lost before the first off-device copy, Fold cannot recover those entries.
 
-The demo uses Expo's [Android permission exclusions](https://docs.expo.dev/guides/permissions/) for internet and network state. Check the merged release manifest on a built APK. A future single-app Firebase version will need Android internet permission for the app. The operating system will not confine that permission to a button. Enforce the narrower policy in code and test network traffic. Keep a build without the adapter or internet permission available for people who want a strict offline option.
+The standalone app config uses Expo's [Android permission exclusions](https://docs.expo.dev/guides/permissions/) for internet and network state. Check the merged release manifest on a built APK. A future single-app Firebase version will need Android internet permission for the app. The operating system will not confine that permission to a button. Enforce the narrower policy in code and test network traffic. Keep a build without the adapter or internet permission available for people who want a strict offline option.
 
 ## Before any real credentials
 

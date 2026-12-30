@@ -1,3 +1,4 @@
+import { service } from "./platform";
 import React, { useState } from "react";
 import { View } from "react-native";
 import {
@@ -7,7 +8,7 @@ import {
   type Template,
   type Field,
 } from "./domain/model";
-import { current, useVault } from "./demo/store";
+import { current, useVault } from "./store";
 import { Btn, Header, T, Input, Scroll } from "./ui";
 export function Editor({ entry }: { entry?: Entry }) {
   const s = useVault(),
@@ -17,15 +18,15 @@ export function Editor({ entry }: { entry?: Entry }) {
     [error, warn] = useState("");
   const change = (i: number, v: Partial<Field>) =>
     set((old) => old.map((f, n) => (i === n ? { ...f, ...v } : f)));
-  const save = () => {
+  const save = async () => {
     if (
-      !s.save({
+      !(await s.save({
         id: entry?.id || "",
         title,
         fields,
         type,
         pinned: entry?.pinned || false,
-      })
+      }))
     )
       warn("Enter a title, a label for each field and at least one value.");
   };
@@ -36,7 +37,7 @@ export function Editor({ entry }: { entry?: Entry }) {
         back={() => (entry ? s.open("Detail", entry.id) : s.open("Vault"))}
       />
       <Scroll>
-        <T tone="warn">Demo for {current(s).name}. Use made-up details only.</T>
+        <T tone="warn">{current(s).name} · Use test details only.</T>
         {!entry && (
           <View className="flex-row flex-wrap" style={{ gap: 6 }}>
             {(Object.keys(templates) as Template[]).map((k) => (
@@ -112,8 +113,8 @@ export function Editor({ entry }: { entry?: Entry }) {
       </Scroll>
       {!!error && <T tone="warn">{error}</T>}
       <Btn
-        label="Save demo entry"
-        text="Save demo entry"
+        label={service ? "Save entry" : "Save demo entry"}
+        text={service ? (s.busy ? "Saving…" : "Save entry") : "Save demo entry"}
         kind="solid"
         onPress={save}
       />
