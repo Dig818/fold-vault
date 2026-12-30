@@ -1,6 +1,8 @@
 {
-  "extends": "expo/tsconfig.base",
+  "extends": "expo/tsconfig.base.json",
   "compilerOptions": {
+    "types": ["node", "react"],
+    "allowArbitraryExtensions": true,
     "strict": true,
     "noEmit": true
   },
