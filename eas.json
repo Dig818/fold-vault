@@ -3,6 +3,20 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "usb": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "environment": "development",
+      "env": {
+        "FOLD_USB_DEV": "1",
+        "FOLD_ARM64_ONLY": "1",
+        "EXPO_PUBLIC_FOLD_TEST": "1"
+      },
+      "android": {
+        "withoutCredentials": true,
+        "gradleCommand": ":app:assembleDebug"
+      }
+    },
     "preview": {
       "env": { "EXPO_PUBLIC_FOLD_TEST": "1" },
       "distribution": "internal",

@@ -2,6 +2,8 @@
 
 Use only invented data. This design needs physical-device testing, independent review and a recovery path before daily use. Do not include production credentials, device logs, vault files or local QR codes in issues.
 
+Fold Dev is a debuggable Android client with its own app storage. It can load JavaScript with access to that test vault. Use only a trusted checkout, PC and USB connection. The USB shortcut binds Metro to loopback, but the client itself has network permission. Verify offline operation and release permissions separately in the signed standalone preview.
+
 ## Stored data
 
 - The profile picker uses a public SQLite directory. It exposes aliases, random identifiers, salts, wrapped data keys, biometric status and the failure timer. Use non-sensitive nicknames. The master password never goes into this directory.

@@ -14,6 +14,18 @@ A local-first mobile password manager for people who help look after family acco
 
 ## Test on a phone
 
+### Live Android testing over USB
+
+Use **Fold Dev** on an ARM64 phone with fictional data only. It has its own app ID and storage, separate from Fold and Expo Go. It includes FoldKdf, SQLCipher and biometric support. The debug client can load code from Metro and has network access. Use the standalone preview for offline release checks.
+
+1. Install Node 22.17 or newer, Android SDK Platform-Tools and the project dependencies (`npm ci`). Set `ANDROID_HOME` or put `adb` on PATH if the SDK is outside the usual Windows location.
+2. Install the internal **Fold Dev** APK once. To produce it, run `npx eas-cli build --platform android --profile usb` from a trusted checkout. Rebuild after changes to native dependencies, Android configuration or the Expo SDK.
+3. Connect one unlocked Android phone with a data cable. Enable USB debugging and authorize only your trusted PC.
+4. Run `npm run usb` from this folder. Keep the terminal and cable connected. Metro listens on `127.0.0.1:8098`. The script forwards that port with `adb -d reverse` and opens Fold Dev. Save JavaScript, TypeScript or layout changes to refresh on the phone.
+5. Press Ctrl+C to stop. After disconnecting, reconnect the cable and restart the command for a new session. Disable USB debugging when finished.
+
+### Expo Go over Wi-Fi
+
 Use Node 22.17.0 or a compatible newer version and Expo Go for **SDK 58**. Installing dependencies needs registry access. Use a trusted network for development.
 
 ```sh
@@ -39,7 +51,7 @@ Only in Expo Go, select the intended profile and use **Forgot master password? â
 | Standalone Android / iOS | Requires SQLCipher for each profile database, plus the same entry encryption. Biometric unlock requires supported enrolled hardware. |
 | Web (`npm run web`) | In-memory UI demo with fictional data and simulated unlock. |
 
-Expo Go cannot load SQLCipher. To test the native engine with a configured Android toolchain use `npx expo run:android --variant release`. On macOS with Xcode use `npx expo run:ios --configuration Release`. Use a clean generated native project after changing plugins. The Android app config removes internet permission, so use an embedded release bundle for native testing. See [Expo SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/) and [SecureStore](https://docs.expo.dev/versions/v58.0.0/sdk/securestore/).
+Expo Go cannot load SQLCipher. To test the native engine with a configured Android toolchain use `npx expo run:android --variant release`. On macOS with Xcode use `npx expo run:ios --configuration Release`. Use a clean generated native project after changing plugins. The standalone Android preview removes internet permission and uses an embedded release bundle. See [Expo SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/) and [SecureStore](https://docs.expo.dev/versions/v58.0.0/sdk/securestore/).
 
 ### Standalone Android preview
 

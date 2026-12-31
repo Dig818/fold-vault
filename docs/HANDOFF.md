@@ -15,6 +15,8 @@ The user chose the B+C prototype and moved into Phase 2. The current priority is
 
 ## First phone session
 
+For live Android work use `npm run usb` with the separate **Fold Dev** ARM64 debug client installed. See [USB setup](../README.md#live-android-testing-over-usb). It loads Metro over ADB on port 8098 and has a separate test vault. Keep the offline preview installed for release checks. Stop the USB session before starting Expo Go on that port.
+
 On Windows PowerShell use the following from the project root. Inspect local changes before installing or editing. On a fresh checkout run npm.cmd ci first. Node 22.17.0 worked here.
 
 ```powershell
@@ -24,7 +26,7 @@ npm.cmd run check
 npm.cmd start -- --port 8098 --clear
 ```
 
-Check for an existing Fold Metro process before starting another one. Port 8081 was previously occupied. The start script uses Expo Go and offline CLI mode, which already selects LAN. Do not combine --lan with --offline. Use the current QR on the same trusted network. Expo Go needs LAN access to load the development bundle. Standalone vault features must work in airplane mode.
+The last command above is the Expo Go alternative. Check for an existing Fold Metro process before starting another one. Port 8081 was previously occupied. The start script uses Expo Go and offline CLI mode, which already selects LAN. Do not combine --lan with --offline. Use the current QR on the same trusted network. Standalone vault features must work in airplane mode.
 
 1. Prioritize any new phone error the user reports. Capture the first relevant error and SDK/build context without secrets. Check Android cold start and reload, especially the import order in index.ts. Do not assume the initializer is still needed or remove it without testing.
 2. Test a new profile with a disposable 8+ character test passphrase. Add and edit a fictional entry, pin it, lock, force quit, reopen and verify persistence. Try incorrect passwords, the five-attempt delay and a second profile. Verify data and reveal state never carry over on switch or lock.
