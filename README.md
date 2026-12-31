@@ -29,7 +29,7 @@ npm start -- --port 8098
 
 ### Forgotten test password
 
-Use **Unlock with biometrics** if it was already enabled. **Biometric unlock options** explains setup or device limitations. You can also use **Forgot master password? → Create a new vault** from the lock screen. Choose a different nickname. The old vault stays locked.
+Use **Unlock with biometrics** if it was already enabled. **Biometric options** explains setup or device limitations. You can also use **Forgot master password? → Create a new vault** from the lock screen. Choose a different nickname. The old vault stays locked.
 
 Only in Expo Go, select the intended profile and use **Forgot master password? → Delete this test vault**. Type the displayed nickname and choose **Delete permanently**. This removes that test profile and its entries without recovering the password. Anyone with the unlocked phone can do this to Expo Go test data. The last deletion opens setup. Never clear all Expo Go storage to reset one profile.
 
@@ -42,6 +42,8 @@ Only in Expo Go, select the intended profile and use **Forgot master password? �
 Expo Go cannot load SQLCipher. To test the native engine with a configured Android toolchain use `npx expo run:android --variant release`. On macOS with Xcode use `npx expo run:ios --configuration Release`. Use a clean generated native project after changing plugins. The Android app config removes internet permission, so use an embedded release bundle for native testing. See [Expo SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/) and [SecureStore](https://docs.expo.dev/versions/v58.0.0/sdk/securestore/).
 
 ### Standalone Android preview
+
+Use a standalone APK for password performance tests. It includes the native Android Argon2id module. Expo Go and iOS still derive keys in JavaScript and may take substantially longer. Install updates over the existing test app to keep local profiles. Use the universal preview for x86 emulators even when they advertise ARM translation.
 
 The `preview` profile in `eas.json` builds a signed APK for direct installation. It uses the preview package ID, EAS-managed signing, an automatically incremented Android version code and an embedded JavaScript bundle. It does not submit to Google Play. Use the `phone` profile for smaller ARM64-only APKs. Keep `preview` for universal APKs including x86 emulators and older 32-bit ARM phones. Both profiles use fictional data only. Keep the same EAS project and signing key for updates.
 
@@ -60,7 +62,7 @@ Run `npm run emulator -- --list` to list installed Android virtual devices. Run 
 
 - **UI** — `App.tsx`, `src/ui.tsx`, `src/Unlock.tsx`, `src/Vault.tsx`, `src/Editor.tsx` and `src/Family.tsx`.
 - **State and domain** — `src/store.ts`, `src/domain/model.ts`, `src/domain/vault.ts`. The web demo uses `src/demo/fixtures.ts`.
-- **Encryption and device services** — `src/domain/crypto.ts` and `src/platform.native.ts`.
+- **Encryption and device services** — `src/domain/crypto.ts` and `src/platform.native.ts`, with the Android password adapter in `modules/fold-kdf`.
 - **Persistence** — `src/storage/sqlite.ts`. Test adapters exercise the SQL with temporary Node SQLite databases.
 - **Toolchain** — Expo 58.1.5, React Native 0.88.2, React 19.3.0, TypeScript 6.0.3, Zustand and Zod.
 
