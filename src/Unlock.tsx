@@ -14,6 +14,15 @@ import {
 } from "lucide-react-native";
 import { Btn, T, Input, useInk } from "./ui";
 import { useVault, current } from "./store";
+
+// Keep the prototype's sizing through 440 dp. Above that the app shell
+// provides more room, up to its 520 dp limit. Android still scales text.
+function useEntrySize() {
+  const { width } = useWindowDimensions();
+  const scale = Math.max(1, Math.min(width, 520) / 440);
+  return (dp: number) => Math.round(dp * scale);
+}
+
 // Fixed contour paths are shared between mounts.
 function contour(r: number) {
   let d = "";
@@ -39,12 +48,13 @@ const Engraving = React.memo(function Engraving({
   compact: boolean;
 }) {
   const c = useInk();
+  const size = useEntrySize();
   return (
     <View
       style={{
         flexGrow: 1,
         minHeight: compact ? 72 : 158,
-        maxHeight: 370,
+        maxHeight: size(370),
         overflow: "hidden",
       }}
     >
@@ -86,16 +96,18 @@ const Engraving = React.memo(function Engraving({
 // Use the prototype's borderless pill and action sizes only on the entry form.
 function AccessButton(props: React.ComponentProps<typeof Btn>) {
   const primary = props.kind === "solid";
+  const size = useEntrySize();
   return (
     <Btn
       {...props}
-      textSize={primary ? 16 : 14}
+      textSize={size(primary ? 16 : 14)}
+      iconSize={size(20)}
       style={{
-        minHeight: primary ? 56 : 48,
+        minHeight: size(primary ? 56 : 48),
         borderWidth: 0,
-        borderRadius: 15,
-        paddingHorizontal: 10,
-        gap: 7,
+        borderRadius: size(15),
+        paddingHorizontal: size(10),
+        gap: size(7),
         ...props.style,
       }}
     />
@@ -186,6 +198,7 @@ function AccessHelp({ back }: { back: () => void }) {
   );
 }
 export function Unlock() {
+  const size = useEntrySize();
   const demo = !service,
     c = useInk(),
     { height, fontScale } = useWindowDimensions();
@@ -270,13 +283,19 @@ export function Unlock() {
       : "Log in";
   const blocked = s.busy || delay > 0;
   const compact = height < 700 || fontScale > 1.2;
-  const fieldStyle = { paddingHorizontal: 14, minHeight: 54 };
-  const fieldGap = keyboard || compact ? 4 : 12;
-  const inset = keyboard || creating ? 0 : Math.max(0, (height - 1000) / 2);
+  const fieldStyle = {
+    paddingHorizontal: size(14),
+    fontSize: size(p.simple ? 18 : 16),
+    minHeight: size(54),
+    borderRadius: size(14),
+  };
+  const fieldGap = keyboard || compact ? 4 : size(12);
+  const inset =
+    keyboard || creating ? 0 : Math.max(0, (height - size(1000)) / 2);
   return (
     <>
       <ScrollView
-        style={{ flex: 1, width: "100%", maxWidth: 402, alignSelf: "center" }}
+        style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -287,7 +306,7 @@ export function Unlock() {
             : creating
               ? "center"
               : "space-evenly",
-          gap: keyboard ? 8 : compact ? 9 : 10,
+          gap: keyboard ? 8 : compact ? 9 : size(10),
           paddingTop: keyboard ? 8 : inset,
           paddingBottom: inset + 12,
         }}
@@ -301,9 +320,9 @@ export function Unlock() {
             disabled={s.busy}
             style={{
               alignSelf: "center",
-              borderRadius: 28,
+              borderRadius: size(28),
               maxWidth: "100%",
-              paddingHorizontal: 18,
+              paddingHorizontal: size(18),
             }}
             onPress={() => s.open("Profiles")}
           />
@@ -313,7 +332,7 @@ export function Unlock() {
         )}
         {!keyboard && (
           <>
-            <T accessibilityRole="header" size={34} bold>
+            <T accessibilityRole="header" size={size(34)} bold>
               {creating
                 ? "Create your vault"
                 : s.enrolling
@@ -322,7 +341,7 @@ export function Unlock() {
                     ? "Your passwords"
                     : "Vault locked"}
             </T>
-            <T tone="muted" size={15}>
+            <T tone="muted" size={size(15)}>
               {creating
                 ? "Use a nickname and a test password you’ll remember. There’s no password reset."
                 : s.enrolling
@@ -337,7 +356,7 @@ export function Unlock() {
         )}
         {creating && (
           <>
-            <T size={15} style={{ marginTop: keyboard ? 0 : fieldGap }}>
+            <T size={size(15)} style={{ marginTop: keyboard ? 0 : fieldGap }}>
               Profile name
             </T>
             <Input
@@ -354,8 +373,8 @@ export function Unlock() {
           </>
         )}
         <T
-          size={15}
-          style={{ marginTop: creating ? fieldGap : keyboard ? 0 : 12 }}
+          size={size(15)}
+          style={{ marginTop: creating ? fieldGap : keyboard ? 0 : size(12) }}
         >
           {creating
             ? "Master password · " + minimum + "+ characters"
@@ -368,7 +387,7 @@ export function Unlock() {
             borderWidth: 1,
             borderColor: focused ? c.gold : "transparent",
             backgroundColor: c.panel,
-            borderRadius: 15,
+            borderRadius: size(15),
           }}
         >
           <Input
@@ -376,7 +395,9 @@ export function Unlock() {
             style={{
               flex: 1,
               minWidth: 0,
-              minHeight: 52,
+              minHeight: fieldStyle.minHeight - 2,
+              fontSize: fieldStyle.fontSize,
+              paddingHorizontal: size(12),
               fontFamily: "Plex",
               backgroundColor: "transparent",
             }}
@@ -404,12 +425,14 @@ export function Unlock() {
           <Btn
             label={show ? "Hide password" : "Show password"}
             icon={show ? EyeOff : Eye}
+            iconSize={size(20)}
+            style={{ minWidth: size(48), minHeight: size(48) }}
             onPress={() => reveal(!show)}
           />
         </View>
         {creating && (
           <>
-            <T size={15} style={{ marginTop: fieldGap }}>
+            <T size={size(15)} style={{ marginTop: fieldGap }}>
               Repeat master password
             </T>
             <Input

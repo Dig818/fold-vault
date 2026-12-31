@@ -15,6 +15,8 @@ The user chose the B+C prototype and moved into Phase 2. The current priority is
 
 ## First phone session
 
+Check the login and setup forms at both 392 dp and 512 dp, including with the keyboard visible. At 392 dp the form should use 352 dp. At 512 dp it should use 464 dp. The form shares the app's side padding and grows its text and controls between 440 and 520 dp. Keep system font scaling enabled.
+
 For live Android work use `npm run usb` with the separate **Fold Dev** ARM64 debug client installed. See [USB setup](../README.md#live-android-testing-over-usb). It loads Metro over ADB on port 8098 and has a separate test vault. Keep the offline preview installed for release checks. Stop the USB session before starting Expo Go on that port.
 
 On Windows PowerShell use the following from the project root. Inspect local changes before installing or editing. On a fresh checkout run npm.cmd ci first. Node 22.17.0 worked here.

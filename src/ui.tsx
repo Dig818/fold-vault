@@ -82,6 +82,7 @@ export function Btn({
   label,
   onPress,
   icon: Icon,
+  iconSize = 20,
   text,
   textSize,
   kind = "plain",
@@ -92,6 +93,7 @@ export function Btn({
   label: string;
   onPress: () => void;
   icon?: LucideIcon;
+  iconSize?: number;
   text?: string;
   textSize?: number;
   kind?: "plain" | "solid" | "soft" | "accent" | "danger";
@@ -142,7 +144,7 @@ export function Btn({
         style,
       ]}
     >
-      {Icon && <Icon color={c[tone]} size={20} strokeWidth={1.8} />}
+      {Icon && <Icon color={c[tone]} size={iconSize} strokeWidth={1.8} />}
       {text && (
         <T
           bold
