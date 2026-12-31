@@ -52,12 +52,16 @@ The `preview` profile in `eas.json` builds a signed APK for direct installation.
 
 The preview starts with separate storage. Never uninstall a build containing data you need. If Android rejects an update, check the signing identity and version code first.
 
+### Test on an existing Android emulator
+
+Run `npm run emulator -- --list` to list installed Android virtual devices. Run `npm run emulator` if there is only one, or `npm run emulator -- Medium_Phone` to select one. The launcher uses 3 GB of virtual RAM and skips snapshots. Drag a compatible APK onto the booted emulator. Use only fictional data. Changes in this temporary session disappear on close. For persistence tests, force-stop and reopen Fold without closing the emulator.
+
 ## Source guide
 
 - **UI** — `App.tsx`, `src/ui.tsx`, `src/Unlock.tsx`, `src/Vault.tsx`, `src/Editor.tsx` and `src/Family.tsx`.
 - **State and domain** — `src/store.ts`, `src/domain/model.ts`, `src/domain/vault.ts`. The web demo uses `src/demo/fixtures.ts`.
 - **Encryption and device services** — `src/domain/crypto.ts` and `src/platform.native.ts`.
 - **Persistence** — `src/storage/sqlite.ts`. Test adapters exercise the SQL with temporary Node SQLite databases.
-- **Toolchain** — Expo 58.1.5, React Native 0.88.2, React 19.3.0, native React Native styles, TypeScript 6.0.3, Zustand and Zod.
+- **Toolchain** — Expo 58.1.5, React Native 0.88.2, React 19.3.0, TypeScript 6.0.3, Zustand and Zod.
 
 Read the [local security model](docs/SECURITY.md), [proposed recovery flow](docs/RECOVERY.md) and [roadmap](docs/ROADMAP.md). Planned work includes Nepali, additional languages, public releases and Google Play. Clipboard feedback remains simulated. The practice backup and example generator are web-only. There is no Firebase integration or analytics.

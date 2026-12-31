@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.foldvault.kdf'
+version = '1.0.0'
+
+android {
+  namespace "dev.foldvault.kdf"
+}
+
+dependencies {
+  implementation "com.lambdapioneer.argon2kt:argon2kt:1.6.0"
+}

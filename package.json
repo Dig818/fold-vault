@@ -1,11 +1,12 @@
 {
   "name": "fold-vault",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "main": "index.ts",
   "scripts": {
     "start": "expo start --go --offline",
     "android": "expo run:android",
+    "emulator": "node scripts/emulator.cjs",
     "ios": "expo run:ios",
     "web": "expo start --web --offline",
     "typecheck": "tsc --noEmit",

@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
-import { isRunningInExpoGo } from "expo";
+import { isRunningInExpoGo, requireNativeModule } from "expo";
+import type { DeriveV1 } from "./domain/crypto";
 import { getRandomValues } from "expo-crypto";
 import * as Auth from "expo-local-authentication";
 import * as Store from "expo-secure-store";
@@ -11,6 +12,10 @@ import { openDatabaseAsync, deleteDatabaseAsync } from "expo-sqlite";
 import { sqlite } from "./storage/sqlite";
 
 export const testing = isRunningInExpoGo();
+const androidKdf =
+  !testing && Platform.OS === "android"
+    ? requireNativeModule<{ deriveV1: DeriveV1 }>("FoldKdf")
+    : null;
 const scope = testing ? "fold.go.v1" : "fold.v1";
 const keyName = (id: string) => scope + "." + id;
 const options: Store.SecureStoreOptions = {
@@ -51,6 +56,9 @@ export const service = new VaultService(
       testing ? deleteDatabaseAsync : undefined,
     ),
     random: (size) => getRandomValues(new Uint8Array(size)),
+    deriveV1: androidKdf
+      ? (input, salt) => androidKdf.deriveV1(input, salt)
+      : undefined,
     recover,
     async enroll(id, key) {
       if (await biometricIssue()) throw new Error("Unavailable");

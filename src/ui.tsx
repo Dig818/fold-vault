@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ScrollView,
   type TextProps,
-  type TextInputProps,
   type ViewStyle,
 } from "react-native";
 import {
@@ -155,7 +154,7 @@ export function Btn({
     </TouchableOpacity>
   );
 }
-export function Input(props: TextInputProps) {
+export function Input(props: React.ComponentPropsWithRef<typeof TextInput>) {
   const activity = React.useContext(ActivityContext);
   const c = useInk(),
     simple = useSimple();

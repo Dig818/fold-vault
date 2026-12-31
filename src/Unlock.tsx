@@ -44,7 +44,7 @@ const Engraving = React.memo(function Engraving({
       style={{
         flexGrow: 1,
         minHeight: compact ? 70 : 104,
-        maxHeight: compact ? 134 : 408,
+        maxHeight: compact ? 166 : 430,
         marginHorizontal: -19,
         overflow: "hidden",
       }}
@@ -174,6 +174,7 @@ export function Unlock() {
     { height, fontScale } = useWindowDimensions();
   const minimum = service?.minimumLength ?? 15;
   const [keyboard, setKeyboard] = useState(Keyboard.isVisible());
+  const repeatInput = React.useRef<React.ComponentRef<typeof Input>>(null);
   useEffect(() => {
     const show = Keyboard.addListener("keyboardDidShow", () =>
       setKeyboard(true),
@@ -256,9 +257,13 @@ export function Unlock() {
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ flexGrow: 1, gap: 12, paddingVertical: 12 }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          gap: keyboard ? 8 : 10,
+          paddingVertical: 8,
+        }}
       >
-        {unlock && (
+        {unlock && !keyboard && (
           <Btn
             label="Choose profile"
             text={p.name}
@@ -277,28 +282,30 @@ export function Unlock() {
         {!keyboard && height >= 560 && fontScale <= 1.4 && (
           <Engraving compact={creating || height < 700} />
         )}
-        <View style={{ gap: 8, marginBottom: 8 }}>
-          <T accessibilityRole="header" size={32} bold>
-            {creating
-              ? "Create your vault"
-              : s.enrolling
-                ? "Confirm it’s you"
-                : p.simple
-                  ? "Your passwords"
-                  : "Vault locked"}
-          </T>
-          <T tone="muted">
-            {creating
-              ? "Use a nickname and a test password you’ll remember. There’s no password reset."
-              : s.enrolling
-                ? "Enter your master password to enable biometrics for " +
-                  p.name +
-                  "."
-                : demo
-                  ? "Try Fold with a sample password."
-                  : "Log in to open " + p.name + "."}
-          </T>
-        </View>
+        {!keyboard && (
+          <View style={{ gap: 6, marginBottom: 6 }}>
+            <T accessibilityRole="header" size={34} bold>
+              {creating
+                ? "Create your vault"
+                : s.enrolling
+                  ? "Confirm it’s you"
+                  : p.simple
+                    ? "Your passwords"
+                    : "Vault locked"}
+            </T>
+            <T tone="muted">
+              {creating
+                ? "Use a nickname and a test password you’ll remember. There’s no password reset."
+                : s.enrolling
+                  ? "Enter your master password to enable biometrics for " +
+                    p.name +
+                    "."
+                  : demo
+                    ? "Try Fold with a sample password."
+                    : "Log in to open " + p.name + "."}
+            </T>
+          </View>
+        )}
         {creating && (
           <>
             <T>Profile name</T>
@@ -335,14 +342,19 @@ export function Unlock() {
               demo ? "Sample master password" : "Master password"
             }
             value={demo ? "HimalDemo!42" : password}
-            onChangeText={setPassword}
+            onChangeText={(value) => {
+              setPassword(value);
+              warn("");
+            }}
             onFocus={() => setFocus(true)}
             onBlur={() => setFocus(false)}
             secureTextEntry={!show}
             editable={!demo && !blocked}
-            returnKeyType={creating ? "done" : "go"}
+            returnKeyType={creating ? "next" : "go"}
+            submitBehavior="submit"
             onSubmitEditing={() => {
-              if (!creating) submit();
+              if (creating) repeatInput.current?.focus();
+              else submit();
             }}
           />
           <Btn
@@ -357,19 +369,46 @@ export function Unlock() {
             <Input
               importantForAutofill="no"
               textContentType="none"
+              ref={repeatInput}
               accessibilityLabel="Repeat master password"
               value={repeat}
-              onChangeText={confirm}
+              onChangeText={(value) => {
+                confirm(value);
+                warn("");
+              }}
               secureTextEntry
               editable={!s.busy}
               onSubmitEditing={() => submit()}
             />
           </>
         )}
+        <View style={{ gap: 8, paddingTop: 2 }}>
+          {!!error && (
+            <T tone="warn" accessibilityLiveRegion="polite">
+              {error}
+            </T>
+          )}
+          <Btn
+            kind="solid"
+            text={
+              delay
+                ? "Try again in " + delay + "s"
+                : s.busy
+                  ? creating
+                    ? "Creating vault…"
+                    : "Unlocking…"
+                  : action
+            }
+            label={action}
+            icon={ArrowRight}
+            disabled={blocked}
+            onPress={() => submit()}
+          />
+        </View>
         {unlock && (
           <>
             <Btn
-              kind="soft"
+              kind="accent"
               icon={Fingerprint}
               disabled={blocked}
               label={
@@ -384,7 +423,7 @@ export function Unlock() {
                   ? "Try fingerprint"
                   : bioReady
                     ? "Unlock with biometrics"
-                    : "Biometric unlock options"
+                    : "Biometric options"
               }
               onPress={() => {
                 if (bioReady) return submit(true);
@@ -402,7 +441,7 @@ export function Unlock() {
             )}
             {!demo && (
               <Btn
-                kind="accent"
+                kind="plain"
                 label="Forgot master password?"
                 text="Forgot master password?"
                 disabled={s.busy}
@@ -425,27 +464,6 @@ export function Unlock() {
           />
         )}
       </ScrollView>
-      <View style={{ gap: 8, paddingTop: 10, paddingBottom: 6 }}>
-        {!!error && (
-          <T tone="warn" accessibilityLiveRegion="polite">
-            {error}
-          </T>
-        )}
-        <Btn
-          kind="solid"
-          text={
-            delay
-              ? "Try again in " + delay + "s"
-              : s.busy
-                ? "Please wait…"
-                : action
-          }
-          label={action}
-          icon={ArrowRight}
-          disabled={blocked}
-          onPress={() => submit()}
-        />
-      </View>
     </>
   );
 }

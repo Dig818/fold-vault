@@ -4,7 +4,7 @@ import {
   View,
   KeyboardAvoidingView,
   AppState,
-  Platform,
+  Keyboard,
   StatusBar,
   useWindowDimensions,
 } from "react-native";
@@ -82,6 +82,17 @@ export default function App() {
   const c = useInk(),
     s = useVault(),
     { width } = useWindowDimensions();
+  const [typing, setTyping] = useState(Keyboard.isVisible());
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setTyping(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () =>
+      setTyping(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   const idleTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -126,7 +137,7 @@ export default function App() {
       >
         <StatusBar barStyle={s.light ? "dark-content" : "light-content"} />
         <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior="padding"
           style={{
             width: "100%",
             maxWidth: 520,
@@ -160,9 +171,9 @@ export default function App() {
             />
           </ActivityContext.Provider>
           {s.notice && <Notice key={s.notice.end} {...s.notice} />}
-          {!s.locked && ["Vault", "Profiles", "Settings"].includes(s.page) && (
-            <Dock />
-          )}
+          {!typing &&
+            !s.locked &&
+            ["Vault", "Profiles", "Settings"].includes(s.page) && <Dock />}
         </KeyboardAvoidingView>
       </SafeAreaView>
     </SafeAreaProvider>

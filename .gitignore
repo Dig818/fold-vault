@@ -10,8 +10,8 @@ credentials.json
 *.zip
 *.tar.gz
 dist/
-android/
-ios/
+/android/
+/ios/
 *.db*
 *.sqlite*
 *.vault

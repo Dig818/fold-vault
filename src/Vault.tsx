@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import {
   View,
   Pressable,
-  ScrollView,
+  SectionList,
   Keyboard,
   TouchableOpacity,
 } from "react-native";
@@ -65,14 +65,28 @@ export function Vault() {
   const [q, query] = useState(""),
     [type, filter] = useState("All"),
     [show, picker] = useState(false);
-  const options = ["All", "Favorites", ...new Set(p.items.map((e) => e.type))];
-  const found = p.items.filter(
-    (e) =>
-      (type === "All" ||
-        type === e.type ||
-        (type === "Favorites" && e.pinned)) &&
-      matches(e, q),
+  const options = React.useMemo(
+    () => ["All", "Favorites", ...new Set(p.items.map((e) => e.type))],
+    [p.items],
   );
+  const sections = React.useMemo(() => {
+    const favorites: Entry[] = [],
+      others: Entry[] = [];
+    for (const e of p.items) {
+      if (
+        (type === "All" ||
+          type === e.type ||
+          (type === "Favorites" && e.pinned)) &&
+        matches(e, q)
+      )
+        (e.pinned ? favorites : others).push(e);
+    }
+    return [
+      { key: "Favorites", data: favorites },
+      { key: "Other entries", data: others },
+    ].filter((group) => group.data.length);
+  }, [p.items, q, type]);
+  const firstMatch = sections[0]?.data[0];
   function open(e: Entry) {
     Keyboard.dismiss();
     s.open("Detail", e.id);
@@ -105,12 +119,16 @@ export function Vault() {
         </T>
         <ChevronDown color={c.gold} size={16} />
       </Pressable>
-      <ScrollView
+      <SectionList
+        sections={sections}
+        keyExtractor={(entry) => entry.id}
         keyboardShouldPersistTaps="handled"
+        stickySectionHeadersEnabled={false}
+        initialNumToRender={12}
+        windowSize={5}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: 16, flexGrow: 1 }}
-      >
-        {!found.length && (
+        ListEmptyComponent={
           <View
             style={{
               gap: 12,
@@ -145,77 +163,72 @@ export function Vault() {
               }
             />
           </View>
-        )}
-        {p.simple && found.length > 0 && (
-          <T tone="muted">Tap a name to see its password.</T>
-        )}
-        {[true, false].map((fav) => {
-          const rows = found.filter((e) => e.pinned === fav);
-          if (!rows.length) return null;
-          return (
-            <View key={String(fav)}>
-              {!p.simple && (
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 7,
-                    paddingVertical: 9,
-                  }}
-                >
-                  {fav && <Star color={c.gold} size={15} />}
-                  <T size={14} tone="muted">
-                    {fav ? "Favorites" : "Other entries"}
-                  </T>
-                </View>
-              )}
-              {rows.map((e) => (
-                <View
-                  key={e.id}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    borderBottomWidth: 1,
-                    borderColor: c.line,
-                  }}
-                >
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    accessibilityRole="button"
-                    accessibilityLabel={"Open " + e.title}
-                    onPress={() => open(e)}
-                    style={{
-                      flex: 1,
-                      minHeight: p.simple ? 84 : 68,
-                      paddingVertical: 8,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 11,
-                    }}
-                  >
-                    <Mark entry={e} />
-                    <View style={{ flex: 1, gap: 3 }}>
-                      <T bold size={p.simple ? 19 : 16}>
-                        {e.title}
-                      </T>
-                      <T mono size={13} tone="muted" numberOfLines={1}>
-                        {identifier(e)}
-                      </T>
-                    </View>
-                  </TouchableOpacity>
-                  <Btn
-                    icon={p.simple ? undefined : Copy}
-                    label={"Copy " + e.title + " " + mainField(e).label}
-                    text={p.simple ? "Copy" : undefined}
-                    kind={p.simple ? "accent" : "plain"}
-                    onPress={() => s.copy(mainField(e).label)}
-                  />
-                </View>
-              ))}
+        }
+        ListHeaderComponent={
+          p.simple && firstMatch ? (
+            <T tone="muted">Tap a name to see its password.</T>
+          ) : undefined
+        }
+        renderSectionHeader={({ section }) =>
+          p.simple ? null : (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 7,
+                paddingVertical: 9,
+              }}
+            >
+              {section.key === "Favorites" && <Star color={c.gold} size={15} />}
+              <T size={14} tone="muted">
+                {section.key}
+              </T>
             </View>
-          );
-        })}
-      </ScrollView>
+          )
+        }
+        renderItem={({ item: e }) => (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              borderBottomWidth: 1,
+              borderColor: c.line,
+            }}
+          >
+            <TouchableOpacity
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={"Open " + e.title}
+              onPress={() => open(e)}
+              style={{
+                flex: 1,
+                minHeight: p.simple ? 84 : 68,
+                paddingVertical: 8,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 11,
+              }}
+            >
+              <Mark entry={e} />
+              <View style={{ flex: 1, gap: 3 }}>
+                <T bold size={p.simple ? 19 : 16}>
+                  {e.title}
+                </T>
+                <T mono size={13} tone="muted" numberOfLines={1}>
+                  {identifier(e)}
+                </T>
+              </View>
+            </TouchableOpacity>
+            <Btn
+              icon={p.simple ? undefined : Copy}
+              label={"Copy " + e.title + " " + mainField(e).label}
+              text={p.simple ? "Copy" : undefined}
+              kind={p.simple ? "accent" : "plain"}
+              onPress={() => s.copy(mainField(e).label)}
+            />
+          </View>
+        )}
+      />
       {show && (
         <View
           style={{
@@ -266,7 +279,7 @@ export function Vault() {
             onChangeText={query}
             onFocus={() => picker(false)}
             onSubmitEditing={() => {
-              if (found.length) open(found[0]);
+              if (firstMatch) open(firstMatch);
             }}
           />
           {q || type !== "All" ? (

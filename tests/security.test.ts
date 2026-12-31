@@ -46,6 +46,30 @@ function harness(t: import("node:test").TestContext, go = true) {
   };
   return { folder, device, keys, service: new VaultService(device) };
 }
+test("v1 adapters receive exact UTF-8 and salt bytes and clear password buffers", async (t) => {
+  const { device, service } = harness(t);
+  const phrase = "  नमुना profile 🗝️  ";
+  const p = await service.create("Sample", phrase, false);
+  service.lock();
+  const [header] = await service.list();
+  let input: Uint8Array | undefined;
+  device.deriveV1 = async (bytes, salt) => {
+    input = bytes;
+    assert.deepEqual(bytes, new TextEncoder().encode(phrase));
+    assert.equal(Buffer.from(salt).toString("hex"), header.salt);
+    return derive(phrase, header.salt);
+  };
+  assert.equal((await service.unlock(p.id, phrase)).id, p.id);
+  assert.ok(input?.every((byte) => byte === 0));
+  service.lock();
+  device.deriveV1 = async (bytes) => {
+    input = bytes;
+    return new Uint8Array(31);
+  };
+  await assert.rejects(service.unlock(p.id, phrase), /Invalid native/);
+  assert.ok(input?.every((byte) => byte === 0));
+  assert.equal((await service.list())[0].failures, 0);
+});
 test("shorter passwords are only allowed when creating fictional test profiles", async (t) => {
   const { device, service } = harness(t);
   const preview = new VaultService(device, "fictional-test");

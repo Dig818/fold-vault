@@ -40,11 +40,26 @@ export function newId(random: RandomBytes) {
 export function subkey(key: Uint8Array, purpose: "database" | "records") {
   return hkdf(sha256, key, undefined, utf8ToBytes(format + "." + purpose), 32);
 }
-export async function derive(password: string, salt: string) {
+export type DeriveV1 = (
+  password: Uint8Array,
+  salt: Uint8Array,
+) => Promise<Uint8Array>;
+export async function derive(
+  password: string,
+  salt: string,
+  native?: DeriveV1,
+) {
   const input = utf8ToBytes(password);
   try {
+    const saltBytes = hexToBytes(salt);
+    if (native) {
+      const key = await native(input, saltBytes);
+      if (!(key instanceof Uint8Array) || key.length !== 32)
+        throw new Error("Invalid native key result");
+      return key;
+    }
     // Fixed v1 cost. Never take memory or iteration counts from disk.
-    return await argon2idAsync(input, hexToBytes(salt), {
+    return await argon2idAsync(input, saltBytes, {
       m: 19456,
       t: 2,
       p: 1,

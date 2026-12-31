@@ -1,6 +1,7 @@
 import {
   type Header,
   type RandomBytes,
+  type DeriveV1,
   encode,
   decode,
   newId,
@@ -13,6 +14,7 @@ import {
 import { type Profile, profileName } from "./model";
 
 export interface Device {
+  deriveV1?: DeriveV1;
   random: RandomBytes;
   list(): Promise<Header[]>;
   put(h: Header, create: boolean): Promise<void>;
@@ -91,7 +93,7 @@ export class VaultService {
       const random = this.device.random;
       const p: Profile = { id: newId(random), name, simple, items: [] };
       const salt = newId(random);
-      const kek = await derive(password, salt);
+      const kek = await derive(password, salt, this.device.deriveV1);
       let key: Uint8Array | undefined;
       try {
         check();
@@ -136,7 +138,7 @@ export class VaultService {
             );
           }
         } else {
-          const kek = await derive(password, h.salt);
+          const kek = await derive(password, h.salt, this.device.deriveV1);
           try {
             check();
             try {
