@@ -43,9 +43,8 @@ const Engraving = React.memo(function Engraving({
     <View
       style={{
         flexGrow: 1,
-        minHeight: compact ? 70 : 104,
-        maxHeight: compact ? 166 : 430,
-        marginHorizontal: -19,
+        minHeight: compact ? 72 : 158,
+        maxHeight: 370,
         overflow: "hidden",
       }}
     >
@@ -84,6 +83,24 @@ const Engraving = React.memo(function Engraving({
     </View>
   );
 });
+// Use the prototype's borderless pill and action sizes only on the entry form.
+function AccessButton(props: React.ComponentProps<typeof Btn>) {
+  const primary = props.kind === "solid";
+  return (
+    <Btn
+      {...props}
+      textSize={primary ? 16 : 14}
+      style={{
+        minHeight: primary ? 56 : 48,
+        borderWidth: 0,
+        borderRadius: 15,
+        paddingHorizontal: 10,
+        gap: 7,
+        ...props.style,
+      }}
+    />
+  );
+}
 function AccessHelp({ back }: { back: () => void }) {
   const s = useVault(),
     p = current(s);
@@ -174,6 +191,7 @@ export function Unlock() {
     { height, fontScale } = useWindowDimensions();
   const minimum = service?.minimumLength ?? 15;
   const [keyboard, setKeyboard] = useState(Keyboard.isVisible());
+  const passwordInput = React.useRef<React.ComponentRef<typeof Input>>(null);
   const repeatInput = React.useRef<React.ComponentRef<typeof Input>>(null);
   useEffect(() => {
     const show = Keyboard.addListener("keyboardDidShow", () =>
@@ -251,20 +269,31 @@ export function Unlock() {
       ? "Confirm and enable"
       : "Log in";
   const blocked = s.busy || delay > 0;
+  const compact = height < 700 || fontScale > 1.2;
+  const fieldStyle = { paddingHorizontal: 14, minHeight: 54 };
+  const fieldGap = keyboard || compact ? 4 : 12;
+  const inset = keyboard || creating ? 0 : Math.max(0, (height - 1000) / 2);
   return (
     <>
       <ScrollView
-        style={{ flex: 1 }}
+        style={{ flex: 1, width: "100%", maxWidth: 402, alignSelf: "center" }}
+        showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{
           flexGrow: 1,
-          gap: keyboard ? 8 : 10,
-          paddingVertical: 8,
+          justifyContent: keyboard
+            ? "flex-start"
+            : creating
+              ? "center"
+              : "space-evenly",
+          gap: keyboard ? 8 : compact ? 9 : 10,
+          paddingTop: keyboard ? 8 : inset,
+          paddingBottom: inset + 12,
         }}
       >
         {unlock && !keyboard && (
-          <Btn
+          <AccessButton
             label="Choose profile"
             text={p.name}
             icon={ChevronDown}
@@ -274,16 +303,16 @@ export function Unlock() {
               alignSelf: "center",
               borderRadius: 28,
               maxWidth: "100%",
-              paddingHorizontal: 20,
+              paddingHorizontal: 18,
             }}
             onPress={() => s.open("Profiles")}
           />
         )}
-        {!keyboard && height >= 560 && fontScale <= 1.4 && (
-          <Engraving compact={creating || height < 700} />
+        {!keyboard && height >= (creating ? 640 : 560) && fontScale <= 1.4 && (
+          <Engraving compact={creating || compact} />
         )}
         {!keyboard && (
-          <View style={{ gap: 6, marginBottom: 6 }}>
+          <>
             <T accessibilityRole="header" size={34} bold>
               {creating
                 ? "Create your vault"
@@ -293,7 +322,7 @@ export function Unlock() {
                     ? "Your passwords"
                     : "Vault locked"}
             </T>
-            <T tone="muted">
+            <T tone="muted" size={15}>
               {creating
                 ? "Use a nickname and a test password you’ll remember. There’s no password reset."
                 : s.enrolling
@@ -302,23 +331,32 @@ export function Unlock() {
                     "."
                   : demo
                     ? "Try Fold with a sample password."
-                    : "Log in to open " + p.name + "."}
+                    : "Enter your password to open your vault."}
             </T>
-          </View>
+          </>
         )}
         {creating && (
           <>
-            <T>Profile name</T>
+            <T size={15} style={{ marginTop: keyboard ? 0 : fieldGap }}>
+              Profile name
+            </T>
             <Input
+              style={fieldStyle}
               value={name}
               onChangeText={setName}
               maxLength={28}
               accessibilityLabel="Profile name"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordInput.current?.focus()}
               editable={!s.busy}
             />
           </>
         )}
-        <T>
+        <T
+          size={15}
+          style={{ marginTop: creating ? fieldGap : keyboard ? 0 : 12 }}
+        >
           {creating
             ? "Master password · " + minimum + "+ characters"
             : "Master password"}
@@ -328,14 +366,20 @@ export function Unlock() {
             flexDirection: "row",
             alignItems: "center",
             borderWidth: 1,
-            borderColor: focused ? c.gold : c.line,
+            borderColor: focused ? c.gold : "transparent",
             backgroundColor: c.panel,
-            borderRadius: 16,
-            paddingRight: 4,
+            borderRadius: 15,
           }}
         >
           <Input
-            style={{ flex: 1, minWidth: 0, fontFamily: "Plex" }}
+            ref={passwordInput}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              minHeight: 52,
+              fontFamily: "Plex",
+              backgroundColor: "transparent",
+            }}
             importantForAutofill="no"
             textContentType="none"
             accessibilityLabel={
@@ -365,8 +409,11 @@ export function Unlock() {
         </View>
         {creating && (
           <>
-            <T>Repeat master password</T>
+            <T size={15} style={{ marginTop: fieldGap }}>
+              Repeat master password
+            </T>
             <Input
+              style={fieldStyle}
               importantForAutofill="no"
               textContentType="none"
               ref={repeatInput}
@@ -382,13 +429,13 @@ export function Unlock() {
             />
           </>
         )}
-        <View style={{ gap: 8, paddingTop: 2 }}>
+        <View style={{ gap: 8, marginTop: creating ? fieldGap : 0 }}>
           {!!error && (
             <T tone="warn" accessibilityLiveRegion="polite">
               {error}
             </T>
           )}
-          <Btn
+          <AccessButton
             kind="solid"
             text={
               delay
@@ -407,7 +454,7 @@ export function Unlock() {
         </View>
         {unlock && (
           <>
-            <Btn
+            <AccessButton
               kind="accent"
               icon={Fingerprint}
               disabled={blocked}
@@ -440,7 +487,7 @@ export function Unlock() {
               </T>
             )}
             {!demo && (
-              <Btn
+              <AccessButton
                 kind="plain"
                 label="Forgot master password?"
                 text="Forgot master password?"
@@ -456,7 +503,7 @@ export function Unlock() {
           </>
         )}
         {(s.setup || s.enrolling) && (
-          <Btn
+          <AccessButton
             label="Cancel"
             text="Cancel"
             disabled={s.busy}

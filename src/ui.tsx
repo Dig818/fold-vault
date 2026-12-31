@@ -83,6 +83,7 @@ export function Btn({
   onPress,
   icon: Icon,
   text,
+  textSize,
   kind = "plain",
   disabled = false,
   grow,
@@ -92,6 +93,7 @@ export function Btn({
   onPress: () => void;
   icon?: LucideIcon;
   text?: string;
+  textSize?: number;
   kind?: "plain" | "solid" | "soft" | "accent" | "danger";
   disabled?: boolean;
   grow?: boolean;
@@ -144,7 +146,7 @@ export function Btn({
       {text && (
         <T
           bold
-          size={kind === "solid" ? 17 : 15}
+          size={textSize ?? (kind === "solid" ? 17 : 15)}
           tone={tone}
           style={{ flexShrink: 1, textAlign: "center" }}
         >
