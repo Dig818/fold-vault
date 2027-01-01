@@ -1,6 +1,8 @@
 import { service, testing } from "./src/platform";
 import React, { useEffect, useState } from "react";
 import {
+  AccessibilityInfo,
+  Platform,
   View,
   KeyboardAvoidingView,
   AppState,
@@ -20,24 +22,44 @@ import { Editor } from "./src/Editor";
 import { Profiles, Settings, Recovery, Generator } from "./src/Family";
 import { useInk, T, Btn, Dock, ActivityContext } from "./src/ui";
 import { useVault, current } from "./src/store";
-function Notice({ label, end }: { label: string; end: number }) {
+import type { CopyNotice } from "./src/copy";
+const copyMessages = {
+  copied: "Copied.",
+  failed: "Couldn’t copy. Try again.",
+  unsupported: "Copy isn’t available in this build.",
+  demo: "Simulated copy",
+};
+function Notice({ notice }: { notice: CopyNotice }) {
+  const { result, end } = notice;
+  const label = copyMessages[result];
+  const demo = result === "demo";
   const [now, set] = useState(Date.now);
   useEffect(() => {
-    const timer = setInterval(() => {
-      if (Date.now() >= end) useVault.setState({ notice: undefined });
-      else set(Date.now());
-    }, 300);
-    return () => clearInterval(timer);
-  }, [end]);
+    if (Platform.OS === "ios" && useVault.getState().notice === notice)
+      AccessibilityInfo.announceForAccessibility(label);
+    const timer = setTimeout(
+      () => {
+        if (useVault.getState().notice === notice)
+          useVault.setState({ notice: undefined });
+      },
+      Math.max(0, end - Date.now()),
+    );
+    const tick = demo ? setInterval(() => set(Date.now()), 500) : undefined;
+    return () => {
+      clearTimeout(timer);
+      clearInterval(tick);
+    };
+  }, [notice, demo, end, label]);
   return (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
       <T
         size={13}
-        tone="good"
+        tone={result === "failed" || result === "unsupported" ? "warn" : "good"}
         accessibilityLiveRegion="polite"
         style={{ flex: 1 }}
       >
-        {label} · Simulated copy · {Math.max(0, Math.ceil((end - now) / 1000))}s
+        {label}
+        {demo ? " · " + Math.max(0, Math.ceil((end - now) / 1000)) + "s" : ""}
       </T>
       <Btn
         icon={X}
@@ -170,7 +192,7 @@ export default function App() {
               key={s.active + s.page + (s.entry || "") + ":" + s.revision}
             />
           </ActivityContext.Provider>
-          {s.notice && <Notice key={s.notice.end} {...s.notice} />}
+          {s.notice && <Notice key={s.notice.end} notice={s.notice} />}
           {!typing &&
             !s.locked &&
             ["Vault", "Profiles", "Settings"].includes(s.page) && <Dock />}

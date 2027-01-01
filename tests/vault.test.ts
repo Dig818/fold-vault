@@ -11,10 +11,12 @@ test("locked previews cannot open detail, create profiles or back up", () => {
   get().backupDemo();
   assert.deepEqual(get().copies, {});
 });
-test("switch closes detail, clears feedback and prevents stale cross-profile routes", () => {
+test("switch closes detail, clears feedback and prevents stale cross-profile routes", async () => {
   get().unlock();
   get().open("Detail", "ms");
-  get().copy("Password");
+  const entry = current(get()).items.find((e) => e.id === "ms")!;
+  await get().copy(entry, entry.fields.find((f) => f.value)!);
+  assert.equal(get().notice?.result, "demo");
   get().switchTo("p2");
   assert.equal(get().entry, undefined);
   assert.equal(get().notice, undefined);

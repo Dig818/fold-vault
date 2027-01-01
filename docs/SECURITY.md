@@ -22,6 +22,14 @@ Enabling biometrics from Settings asks for the master password again. Local Auth
 
 The phone app requests screen capture protection and iOS app-switcher blur. It locks on backgrounding or after an idle timeout. The default is five minutes. Touch and text input reset the timer. Shorter intervals or 15 minutes can be selected for the current run. Test device-specific behavior. Debug hosts and Expo Go are outside the release trust boundary.
 
+## Clipboard
+
+Only a user action on a saved field in the current unlocked profile can request a native write. The store resolves the rendered entry and field by object identity. Writes run in order. A new request supersedes pending work. Locking, switching profiles or navigating invalidates queued writes and old feedback. A write already dispatched to the OS may still complete after lock. A successful return confirms the write call returned normally, not that another app pasted the item.
+
+The clipboard is shared outside the app. Locking leaves a completed copy available to paste. Fold never reads back or clears the clipboard. It cannot erase a later item from another app with a delayed clear. Android marks clips sensitive and relies on system expiration where available. Older Android versions can retain a clip until replaced. Sensitive preview masking depends on OS and keyboard support. iPhone requests local-only pasteboard storage and system expiration after 30 seconds. Neither platform guarantees that other apps discard copies already obtained.
+
+For each native build, copy a masked fictional value into a separate disposable text field. Check rapid repeated copies, background lock, password fallback, and that a newer unrelated clipboard item survives the earlier item's expiration window. Test expiration independently with no replacement. Never log clipboard contents.
+
 ## Verification before release
 
 Run `npm run check`. Tests use actual cryptography and temporary SQLite files, with a fake keychain. They cover cold reopen, metadata and secret masking, ciphertext corruption, wrong profile, lockout, key invalidation, missing SQLCipher and late authentication. Expo exports validate JavaScript bundles only.

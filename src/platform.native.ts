@@ -1,5 +1,10 @@
 import { Platform } from "react-native";
-import { isRunningInExpoGo, requireNativeModule } from "expo";
+import {
+  isRunningInExpoGo,
+  requireNativeModule,
+  requireOptionalNativeModule,
+} from "expo";
+import type { CopyResult } from "./copy";
 import type { DeriveV1 } from "./domain/crypto";
 import { getRandomValues } from "expo-crypto";
 import * as Auth from "expo-local-authentication";
@@ -12,6 +17,15 @@ import { openDatabaseAsync, deleteDatabaseAsync } from "expo-sqlite";
 import { sqlite } from "./storage/sqlite";
 
 export const testing = isRunningInExpoGo();
+const clipboard = testing
+  ? null
+  : requireOptionalNativeModule<{
+      write(value: string): Promise<boolean>;
+    }>("FoldClipboard");
+export async function writeClipboard(value: string): Promise<CopyResult> {
+  if (!clipboard?.write) return "unsupported";
+  return (await clipboard.write(value)) === true ? "copied" : "failed";
+}
 const androidKdf =
   !testing && Platform.OS === "android"
     ? requireNativeModule<{ deriveV1: DeriveV1 }>("FoldKdf")

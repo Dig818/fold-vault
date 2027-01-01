@@ -6,6 +6,8 @@
 !/app.json
 !/app.config.js
 !/modules
+!/modules/fold-clipboard
+!/modules/fold-clipboard/**
 !/modules/fold-kdf
 !/modules/fold-kdf/**
 !/babel.config.js

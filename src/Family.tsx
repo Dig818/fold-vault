@@ -177,8 +177,7 @@ function DeviceSettings() {
       )}
       {!!s.biometricIssue && <T tone="muted">{s.biometricIssue}</T>}
       <T tone="muted">
-        This device only. There is no backup or password reset yet. Copy actions
-        are simulated.
+        This device only. There is no backup or password reset yet.
       </T>
     </>
   );
@@ -379,7 +378,12 @@ export function Generator() {
           label="Copy example"
           text="Copy example"
           icon={Copy}
-          onPress={() => s.copy("Example")}
+          onPress={() => {
+            if (!service && !s.locked)
+              useVault.setState({
+                notice: { result: "demo", end: Date.now() + s.limit * 1000 },
+              });
+          }}
         />
       </Scroll>
     </>

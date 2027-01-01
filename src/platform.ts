@@ -3,6 +3,9 @@
 import type { VaultService } from "./domain/vault";
 export const service: VaultService | null = null;
 export const testing = false;
+export async function writeClipboard(): Promise<"demo"> {
+  return "demo";
+}
 export async function protect() {
   return;
 }

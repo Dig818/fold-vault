@@ -3,6 +3,7 @@ import {
   View,
   Pressable,
   SectionList,
+  useWindowDimensions,
   Keyboard,
   TouchableOpacity,
 } from "react-native";
@@ -19,6 +20,7 @@ import {
   X,
 } from "lucide-react-native";
 import { useVault, current } from "./store";
+import { copyTarget } from "./copy";
 import {
   identifier,
   mainField,
@@ -59,6 +61,8 @@ function Mark({ entry }: { entry: Entry }) {
   );
 }
 export function Vault() {
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width < 350 || width / fontScale < 310;
   const c = useInk(),
     s = useVault(),
     p = current(s);
@@ -186,48 +190,53 @@ export function Vault() {
             </View>
           )
         }
-        renderItem={({ item: e }) => (
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              borderBottomWidth: 1,
-              borderColor: c.line,
-            }}
-          >
-            <TouchableOpacity
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel={"Open " + e.title}
-              onPress={() => open(e)}
+        renderItem={({ item: e }) => {
+          const field = mainField(e);
+          const target = copyTarget(e, field);
+          return (
+            <View
               style={{
-                flex: 1,
-                minHeight: p.simple ? 84 : 68,
-                paddingVertical: 8,
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 11,
+                borderBottomWidth: 1,
+                borderColor: c.line,
               }}
             >
-              <Mark entry={e} />
-              <View style={{ flex: 1, gap: 3 }}>
-                <T bold size={p.simple ? 19 : 16}>
-                  {e.title}
-                </T>
-                <T mono size={13} tone="muted" numberOfLines={1}>
-                  {identifier(e)}
-                </T>
-              </View>
-            </TouchableOpacity>
-            <Btn
-              icon={p.simple ? undefined : Copy}
-              label={"Copy " + e.title + " " + mainField(e).label}
-              text={p.simple ? "Copy" : undefined}
-              kind={p.simple ? "accent" : "plain"}
-              onPress={() => s.copy(mainField(e).label)}
-            />
-          </View>
-        )}
+              <TouchableOpacity
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={"Open " + e.title}
+                onPress={() => open(e)}
+                style={{
+                  flex: 1,
+                  minHeight: p.simple ? 84 : 68,
+                  paddingVertical: 8,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 11,
+                }}
+              >
+                {!narrow && <Mark entry={e} />}
+                <View style={{ flex: 1, gap: 3 }}>
+                  <T bold size={p.simple ? 19 : 16}>
+                    {e.title}
+                  </T>
+                  <T mono size={13} tone="muted" numberOfLines={1}>
+                    {identifier(e)}
+                  </T>
+                </View>
+              </TouchableOpacity>
+              <Btn
+                label={"Copy " + target + " for " + e.title}
+                text={"Copy " + target}
+                textSize={14}
+                kind="accent"
+                style={{ maxWidth: "46%", paddingHorizontal: 6 }}
+                onPress={() => s.copy(e, field)}
+              />
+            </View>
+          );
+        }}
       />
       {show && (
         <View
@@ -308,18 +317,21 @@ export function Vault() {
     </>
   );
 }
-function Line({ field: f, type }: { field: Field; type: Entry["type"] }) {
+function Line({ field: f, entry }: { field: Field; entry: Entry }) {
+  const { width, fontScale } = useWindowDimensions();
+  const type = entry.type,
+    target = copyTarget(entry, f);
   const [visible, reveal] = useState(false),
     c = useInk(),
     simple = useSimple(),
     copy = useVault((s) => s.copy);
   const secret = f.kind === "secret",
-    stack = secret || simple || f.value.length > 19;
+    stack = simple || width < 350 || width / fontScale < 310;
   return (
     <View
       style={{
-        flexDirection: simple ? "column" : "row",
-        alignItems: simple ? "stretch" : "center",
+        flexDirection: stack ? "column" : "row",
+        alignItems: stack ? "stretch" : "center",
         borderBottomWidth: 1,
         borderColor: c.line,
         paddingVertical: 4,
@@ -327,40 +339,33 @@ function Line({ field: f, type }: { field: Field; type: Entry["type"] }) {
     >
       <View
         style={{
-          flex: simple ? undefined : 1,
-          flexDirection: stack ? "column" : "row",
-          justifyContent: "space-between",
+          flex: stack ? undefined : 1,
           gap: 6,
           paddingVertical: 7,
         }}
       >
         <T tone="muted" size={14}>
-          {f.label}
+          {target}
         </T>
-        <T
-          mono
-          size={simple ? 18 : 15}
-          style={{ flexShrink: 1, textAlign: stack ? "left" : "right" }}
-        >
+        <T mono size={simple ? 18 : 15} style={{ flexShrink: 1 }}>
           {secret && !visible ? mask(f, type) : f.value}
         </T>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         {secret && (
           <Btn
-            grow={simple}
-            label={(visible ? "Hide " : "Show ") + f.label}
+            grow={stack}
+            label={(visible ? "Hide " : "Show ") + target}
             icon={visible ? EyeOff : Eye}
-            text={simple ? (visible ? "Hide" : "Show") : undefined}
+            text={stack ? (visible ? "Hide" : "Show") : undefined}
             onPress={() => reveal(!visible)}
           />
         )}
         <Btn
-          grow={simple}
-          icon={Copy}
-          text={simple ? "Copy" : undefined}
-          label={"Copy " + f.label}
-          onPress={() => copy(f.label)}
+          grow={stack}
+          text="Copy"
+          label={"Copy " + target}
+          onPress={() => copy(entry, f)}
         />
       </View>
     </View>
@@ -434,7 +439,7 @@ export function Detail({ entry: e }: { entry: Entry }) {
                 {secret ? "Passwords and codes" : "Account details"}
               </T>
               {fields.map((f, i) => (
-                <Line field={f} type={e.type} key={i} />
+                <Line field={f} entry={e} key={i} />
               ))}
             </View>
           ) : null;
@@ -450,11 +455,11 @@ export function Detail({ entry: e }: { entry: Entry }) {
       >
         <Btn
           grow
-          label="Quick copy"
+          label={"Copy " + copyTarget(e, quick) + " for " + e.title}
           icon={Copy}
-          text={"Copy " + quick.label.toLowerCase()}
+          text={"Copy " + copyTarget(e, quick)}
           kind="solid"
-          onPress={() => s.copy(quick.label)}
+          onPress={() => s.copy(e, quick)}
         />
         <Btn
           icon={LockKeyhole}

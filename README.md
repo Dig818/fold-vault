@@ -78,4 +78,8 @@ Run `npm run emulator -- --list` to list installed Android virtual devices. Run 
 - **Persistence** — `src/storage/sqlite.ts`. Test adapters exercise the SQL with temporary Node SQLite databases.
 - **Toolchain** — Expo 58.1.5, React Native 0.88.2, React 19.3.0, TypeScript 6.0.3, Zustand and Zod.
 
-Read the [local security model](docs/SECURITY.md), [proposed recovery flow](docs/RECOVERY.md) and [roadmap](docs/ROADMAP.md). Planned work includes Nepali, additional languages, public releases and Google Play. Clipboard feedback remains simulated. The practice backup and example generator are web-only. There is no Firebase integration or analytics.
+Read the [local security model](docs/SECURITY.md), [proposed recovery flow](docs/RECOVERY.md) and [roadmap](docs/ROADMAP.md). Planned work includes Nepali, additional languages, public releases and Google Play. The practice backup and example generator are web-only. There is no Firebase integration or analytics.
+
+### Copying saved fields
+
+Rebuild Android (including Fold Dev) and iPhone binaries to include the local `FoldClipboard` module. Expo Go and older clients without the module report that copying is unavailable. Web simulates Copy with fictional entries. Native Copy writes the selected field without revealing it. Switching apps locks Fold and leaves the copied item available for pasting. See [clipboard handling](docs/SECURITY.md#clipboard) for platform limits.

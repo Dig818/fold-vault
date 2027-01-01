@@ -1,5 +1,12 @@
 import { create } from "zustand";
-import { service, biometricIssue, protect, testing } from "./platform";
+import {
+  service,
+  biometricIssue,
+  protect,
+  testing,
+  writeClipboard,
+} from "./platform";
+import { createCopy, type CopyNotice } from "./copy";
 import { Denied } from "./domain/vault";
 import type { Header } from "./domain/crypto";
 import { examples } from "./demo/fixtures";
@@ -36,7 +43,7 @@ type State = {
   entry?: string;
   light: boolean;
   limit: number;
-  notice?: { label: string; end: number };
+  notice?: CopyNotice;
 };
 type Operations = {
   initialize: () => Promise<void>;
@@ -59,7 +66,7 @@ type Operations = {
   save: (draft: Entry) => boolean | Promise<boolean>;
   pin: (id: string) => void;
   simple: () => void;
-  copy: (label: string) => void;
+  copy: ReturnType<typeof createCopy>;
 };
 const empty: Profile = { id: "", name: "", simple: false, items: [] };
 export const current = (s: State) =>
@@ -321,7 +328,13 @@ export const useVault = create<State & Operations>((set, get) => {
       )
         return;
       if (entry && !current(s).items.some((e) => e.id === entry)) return;
-      set({ page, entry, notice: undefined, message: "" });
+      set({
+        page,
+        entry,
+        notice: undefined,
+        message: "",
+        revision: s.revision + Number(page !== s.page || entry !== s.entry),
+      });
     },
     lock: () => {
       epoch++;
@@ -410,9 +423,6 @@ export const useVault = create<State & Operations>((set, get) => {
         ),
       })),
     simple: () => update((p) => ({ ...p, simple: !p.simple })),
-    copy: (label) => {
-      if (!get().locked)
-        set({ notice: { label, end: Date.now() + get().limit * 1000 } });
-    },
+    copy: createCopy(get, (notice) => set({ notice }), writeClipboard),
   };
 });
