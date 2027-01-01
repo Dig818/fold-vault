@@ -12,16 +12,8 @@ import {
   Trash2,
   UserPlus,
 } from "lucide-react-native";
-import { Btn, T, Input, useInk } from "./ui";
+import { Btn, T, Input, useEntrySize, useInk } from "./ui";
 import { useVault, current } from "./store";
-
-// Keep the prototype's sizing through 440 dp. Above that the app shell
-// provides more room, up to its 520 dp limit. Android still scales text.
-function useEntrySize() {
-  const { width } = useWindowDimensions();
-  const scale = Math.max(1, Math.min(width, 520) / 440);
-  return (dp: number) => Math.round(dp * scale);
-}
 
 // Fixed contour paths are shared between mounts.
 function contour(r: number) {

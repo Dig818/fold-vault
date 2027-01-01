@@ -6,6 +6,7 @@ import {
   Pressable,
   TouchableOpacity,
   ScrollView,
+  useWindowDimensions,
   type TextProps,
   type ViewStyle,
 } from "react-native";
@@ -45,6 +46,12 @@ const light = {
 };
 export const useInk = () => useVault((s) => (s.light ? light : dark));
 export const useSimple = () => useVault((s) => current(s).simple);
+// Grow form controls within the shell's 520 dp limit. Keep system text scaling.
+export function useEntrySize() {
+  const { width } = useWindowDimensions();
+  const scale = Math.max(1, Math.min(width, 520) / 440);
+  return (dp: number) => Math.round(dp * scale);
+}
 export function T({
   mono,
   bold,

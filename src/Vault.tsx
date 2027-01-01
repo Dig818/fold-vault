@@ -21,6 +21,8 @@ import {
 } from "lucide-react-native";
 import { useVault, current } from "./store";
 import { copyTarget } from "./copy";
+import { serviceFor } from "./domain/services";
+import { ServiceMark } from "./ServicePicker";
 import {
   identifier,
   mainField,
@@ -32,8 +34,10 @@ import {
 import { Btn, Header, Input, Scroll, T, useInk, useSimple } from "./ui";
 function Mark({ entry }: { entry: Entry }) {
   const c = useInk();
+  const choice = serviceFor(entry.title);
+  if (choice) return <ServiceMark choice={choice} />;
   const letters =
-    ({ ig: "IG", tm: "58" } as Record<string, string>)[entry.id] ||
+    (entry.id === "tm" ? "58" : "") ||
     entry.title
       .replace(/([a-z])([A-Z])/g, "$1 $2")
       .split(/[ -]/)
@@ -100,7 +104,7 @@ export function Vault() {
     <>
       <Header title={p.simple ? "Passwords" : "Vault"}>
         <Btn
-          label="Add entry"
+          label="Add password"
           text="Add"
           kind="accent"
           icon={Plus}
