@@ -21,7 +21,7 @@ import {
 } from "lucide-react-native";
 import { useVault, current } from "./store";
 import { copyTarget } from "./copy";
-import { serviceFor } from "./domain/services";
+import { serviceFor, fieldTitle, detailGroups } from "./domain/services";
 import { ServiceMark } from "./ServicePicker";
 import {
   identifier,
@@ -34,17 +34,15 @@ import {
 import { Btn, Header, Input, Scroll, T, useInk, useSimple } from "./ui";
 function Mark({ entry }: { entry: Entry }) {
   const c = useInk();
-  const choice = serviceFor(entry.title);
+  const choice = entry.type === "Custom" ? undefined : serviceFor(entry.title);
   if (choice) return <ServiceMark choice={choice} />;
-  const letters =
-    (entry.id === "tm" ? "58" : "") ||
-    entry.title
-      .replace(/([a-z])([A-Z])/g, "$1 $2")
-      .split(/[ -]/)
-      .slice(0, 2)
-      .map((w) => w[0])
-      .join("")
-      .toUpperCase();
+  const letters = entry.title
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .split(/[ -]/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
   return (
     <View
       style={{
@@ -64,7 +62,16 @@ function Mark({ entry }: { entry: Entry }) {
     </View>
   );
 }
-export function Vault() {
+function copyLabel(entry: Entry, field: Field) {
+  const name = fieldTitle(entry, copyTarget(entry, field));
+  const text =
+    entry.type === "Custom" || /^(?:Wi-Fi|[A-Z]{2})/.test(name)
+      ? name
+      : name[0].toLowerCase() + name.slice(1);
+  return "Copy " + text;
+}
+
+export function Vault({ typing }: { typing: boolean }) {
   const { width, fontScale } = useWindowDimensions();
   const narrow = width < 350 || width / fontScale < 310;
   const c = useInk(),
@@ -99,34 +106,31 @@ export function Vault() {
     Keyboard.dismiss();
     s.open("Detail", e.id);
   }
-  const add = () => s.open("Editor");
+  const add = () => {
+    Keyboard.dismiss();
+    s.open("Editor");
+  };
   return (
     <>
-      <Header title={p.simple ? "Passwords" : "Vault"}>
-        <Btn
-          label="Add password"
-          text="Add"
-          kind="accent"
-          icon={Plus}
-          onPress={add}
-        />
-      </Header>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Change profile"
-        onPress={() => s.open("Profiles")}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 7,
-          minHeight: 48,
-        }}
-      >
-        <T tone="gold" bold size={16} style={{ flexShrink: 1 }}>
-          {p.name}
-        </T>
-        <ChevronDown color={c.gold} size={16} />
-      </Pressable>
+      <Header title="Passwords" />
+      {!typing && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Change profile"
+          onPress={() => s.open("Profiles")}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 7,
+            minHeight: 48,
+          }}
+        >
+          <T tone="gold" bold size={16} style={{ flexShrink: 1 }}>
+            {p.name}
+          </T>
+          <ChevronDown color={c.gold} size={16} />
+        </Pressable>
+      )}
       <SectionList
         sections={sections}
         keyExtractor={(entry) => entry.id}
@@ -146,20 +150,17 @@ export function Vault() {
             }}
           >
             <T bold size={23}>
-              {p.items.length ? "No matches" : "No passwords yet"}
+              {p.items.length ? "No results" : "No passwords yet"}
             </T>
             {!p.items.length && (
-              <T tone="muted">
-                Try a fictional login or Wi-Fi password. Only this profile can
-                see it.
-              </T>
+              <T tone="muted">Add a login or Wi-Fi password to this profile.</T>
             )}
             <Btn
-              label={p.items.length ? "Clear filters" : "Add first entry"}
+              label={p.items.length ? "Clear search and filters" : "Add password"}
               kind={p.items.length ? "soft" : "solid"}
               icon={p.items.length ? undefined : Plus}
               text={
-                p.items.length ? "Clear search and filters" : "Add first entry"
+                p.items.length ? "Clear search and filters" : "Add password"
               }
               onPress={
                 p.items.length
@@ -196,7 +197,8 @@ export function Vault() {
         }
         renderItem={({ item: e }) => {
           const field = mainField(e);
-          const target = copyTarget(e, field);
+          const target = copyLabel(e, field);
+          const account = identifier(e);
           return (
             <View
               style={{
@@ -209,7 +211,7 @@ export function Vault() {
               <TouchableOpacity
                 activeOpacity={0.7}
                 accessibilityRole="button"
-                accessibilityLabel={"Open " + e.title}
+                accessibilityLabel={"Open " + e.title + ", " + account}
                 onPress={() => open(e)}
                 style={{
                   flex: 1,
@@ -225,14 +227,19 @@ export function Vault() {
                   <T bold size={p.simple ? 19 : 16}>
                     {e.title}
                   </T>
-                  <T mono size={13} tone="muted" numberOfLines={1}>
-                    {identifier(e)}
+                  <T
+                    size={14}
+                    tone="muted"
+                    numberOfLines={2}
+                    ellipsizeMode="middle"
+                  >
+                    {account}
                   </T>
                 </View>
               </TouchableOpacity>
               <Btn
-                label={"Copy " + target + " for " + e.title}
-                text={"Copy " + target}
+                label={target + " for " + e.title + ", " + account}
+                text={target}
                 textSize={14}
                 kind="accent"
                 style={{ maxWidth: "46%", paddingHorizontal: 6 }}
@@ -242,89 +249,101 @@ export function Vault() {
           );
         }}
       />
-      {show && (
-        <View
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            gap: 6,
-            paddingBottom: 8,
-          }}
-        >
-          {options.map((k) => (
-            <Btn
-              label={k}
-              key={k}
-              text={k}
-              kind={k === type ? "solid" : "soft"}
-              onPress={() => {
-                filter(k);
-                picker(false);
+      {!!p.items.length && (
+        <>
+          {show && (
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                gap: 6,
+                paddingBottom: 8,
               }}
+            >
+              {options.map((k) => (
+                <Btn
+                  label={k}
+                  key={k}
+                  text={k}
+                  kind={k === type ? "solid" : "soft"}
+                  onPress={() => {
+                    filter(k);
+                    picker(false);
+                  }}
+                />
+              ))}
+            </View>
+          )}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+              marginTop: 6,
+            }}
+          >
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                flex: 1,
+                backgroundColor: c.panel,
+                paddingLeft: 12,
+                borderRadius: 15,
+              }}
+            >
+              {!narrow && <Search color={c.muted} size={19} />}
+              <Input
+                accessibilityLabel="Search passwords"
+                style={{ flex: 1, minWidth: 0 }}
+                placeholder={type === "All" ? "Search" : type}
+                value={q}
+                onChangeText={query}
+                onFocus={() => picker(false)}
+                onSubmitEditing={() => {
+                  if (firstMatch) open(firstMatch);
+                }}
+              />
+              {firstMatch && (q || type !== "All") ? (
+                <Btn
+                  label="Clear search"
+                  icon={X}
+                  onPress={() => {
+                    query("");
+                    filter("All");
+                  }}
+                />
+              ) : null}
+            </View>
+            {!p.simple && (
+              <Btn
+                label="Filter categories"
+                icon={SlidersHorizontal}
+                kind={type !== "All" || show ? "solid" : "soft"}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  picker(!show);
+                }}
+              />
+            )}
+            <Btn
+              kind="solid"
+              icon={narrow ? undefined : Plus}
+              text="Add"
+              label="Add password"
+              onPress={add}
+              style={{ paddingHorizontal: narrow ? 10 : 14 }}
             />
-          ))}
-        </View>
+          </View>
+        </>
       )}
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-          marginTop: 6,
-        }}
-      >
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            flex: 1,
-            backgroundColor: c.panel,
-            paddingLeft: 12,
-            borderRadius: 15,
-          }}
-        >
-          <Search color={c.muted} size={19} />
-          <Input
-            accessibilityLabel="Search vault"
-            style={{ flex: 1, minWidth: 0 }}
-            placeholder={type === "All" ? "Search passwords" : "Search " + type}
-            value={q}
-            onChangeText={query}
-            onFocus={() => picker(false)}
-            onSubmitEditing={() => {
-              if (firstMatch) open(firstMatch);
-            }}
-          />
-          {q || type !== "All" ? (
-            <Btn
-              label="Clear search"
-              icon={X}
-              onPress={() => {
-                query("");
-                filter("All");
-              }}
-            />
-          ) : null}
-        </View>
-        {!p.simple && (
-          <Btn
-            label="Filter categories"
-            icon={SlidersHorizontal}
-            kind={type !== "All" || show ? "solid" : "soft"}
-            onPress={() => {
-              Keyboard.dismiss();
-              picker(!show);
-            }}
-          />
-        )}
-      </View>
     </>
   );
 }
 function Line({ field: f, entry }: { field: Field; entry: Entry }) {
   const { width, fontScale } = useWindowDimensions();
   const type = entry.type,
-    target = copyTarget(entry, f);
+    target = fieldTitle(entry, copyTarget(entry, f));
   const [visible, reveal] = useState(false),
     c = useInk(),
     simple = useSimple(),
@@ -360,8 +379,8 @@ function Line({ field: f, entry }: { field: Field; entry: Entry }) {
           <Btn
             grow={stack}
             label={(visible ? "Hide " : "Show ") + target}
-            icon={visible ? EyeOff : Eye}
-            text={stack ? (visible ? "Hide" : "Show") : undefined}
+            icon={stack ? (visible ? EyeOff : Eye) : undefined}
+            text={visible ? "Hide" : "Show"}
             onPress={() => reveal(!visible)}
           />
         )}
@@ -389,7 +408,7 @@ export function Detail({ entry: e }: { entry: Entry }) {
         }}
       >
         <Btn
-          label="Back to vault"
+          label="Back to passwords"
           text="Back"
           onPress={() => s.open("Vault")}
         />
@@ -433,21 +452,16 @@ export function Detail({ entry: e }: { entry: Entry }) {
             </T>
           </View>
         </View>
-        {[true, false].map((secret) => {
-          const fields = e.fields.filter(
-            (f) => (f.kind === "secret") === secret && f.value,
-          );
-          return fields.length ? (
-            <View key={String(secret)}>
-              <T tone="gold" bold size={14}>
-                {secret ? "Passwords and codes" : "Account details"}
-              </T>
-              {fields.map((f, i) => (
-                <Line field={f} entry={e} key={i} />
-              ))}
-            </View>
-          ) : null;
-        })}
+        {detailGroups(e).map((group) => (
+          <View key={group.title} style={{ gap: 4 }}>
+            <T tone="gold" bold size={15}>
+              {group.title}
+            </T>
+            {group.indices.map((i) => (
+              <Line field={e.fields[i]} entry={e} key={i} />
+            ))}
+          </View>
+        ))}
       </Scroll>
       <View
         style={{
@@ -459,15 +473,15 @@ export function Detail({ entry: e }: { entry: Entry }) {
       >
         <Btn
           grow
-          label={"Copy " + copyTarget(e, quick) + " for " + e.title}
+          label={copyLabel(e, quick) + " for " + e.title}
           icon={Copy}
-          text={"Copy " + copyTarget(e, quick)}
+          text={copyLabel(e, quick)}
           kind="solid"
           onPress={() => s.copy(e, quick)}
         />
         <Btn
           icon={LockKeyhole}
-          label="Lock vault"
+          label="Lock Void"
           kind="soft"
           onPress={s.lock}
         />

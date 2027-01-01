@@ -124,12 +124,12 @@ function AccessHelp({ back }: { back: () => void }) {
         onPress={back}
       />
       <T bold size={28} accessibilityRole="header">
-        {deleting ? "Delete test vault?" : "Forgot your password?"}
+        {deleting ? "Delete test profile?" : "Forgot your password?"}
       </T>
       {testing && deleting ? (
         <>
           <T>
-            This permanently deletes the Expo Go vault for “{p.name}”, including
+            This permanently deletes the Expo Go profile for “{p.name}”, including
             every entry and its biometric access. Other profiles stay on this
             phone.
           </T>
@@ -161,25 +161,25 @@ function AccessHelp({ back }: { back: () => void }) {
       ) : (
         <>
           <T>
-            Fold can’t reset the master password for “{p.name}”. If you already
+            Void can’t reset the master password for “{p.name}”. If you already
             turned on biometric unlock, try it on the lock screen.
           </T>
           <T tone="muted">
-            You can start a separate vault with a different name. Your existing
+            You can start a separate profile with a different name. Your existing
             entries stay locked.
           </T>
           <Btn
             icon={UserPlus}
-            text="Create a new vault"
-            label="Create a new vault"
+            text="Create another profile"
+            label="Create another profile"
             kind="solid"
             onPress={s.startSetup}
           />
           {testing && (
             <Btn
               icon={Trash2}
-              text="Delete this test vault"
-              label="Delete this test vault"
+              text="Delete this test profile"
+              label="Delete this test profile"
               kind="danger"
               onPress={() => setDeleting(true)}
             />
@@ -269,7 +269,7 @@ export function Unlock() {
   const unlock = !creating && !s.enrolling;
   const bioReady = demo || (h?.biometric && !s.biometricIssue);
   const action = creating
-    ? "Create vault"
+    ? "Create profile"
     : s.enrolling
       ? "Confirm and enable"
       : "Log in";
@@ -326,12 +326,12 @@ export function Unlock() {
           <>
             <T accessibilityRole="header" size={size(34)} bold>
               {creating
-                ? "Create your vault"
+                ? "Create your profile"
                 : s.enrolling
                   ? "Confirm it’s you"
                   : p.simple
                     ? "Your passwords"
-                    : "Vault locked"}
+                    : "Void is locked"}
             </T>
             <T tone="muted" size={size(15)}>
               {creating
@@ -341,8 +341,8 @@ export function Unlock() {
                     p.name +
                     "."
                   : demo
-                    ? "Try Fold with a sample password."
-                    : "Enter your password to open your vault."}
+                    ? "Try Void with a sample password."
+                    : "Enter your master password."}
             </T>
           </>
         )}
@@ -457,7 +457,7 @@ export function Unlock() {
                 ? "Try again in " + delay + "s"
                 : s.busy
                   ? creating
-                    ? "Creating vault…"
+                    ? "Creating profile…"
                     : "Unlocking…"
                   : action
             }

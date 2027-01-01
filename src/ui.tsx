@@ -241,7 +241,7 @@ export function Header({
       <Btn
         icon={LockKeyhole}
         kind="soft"
-        label="Lock vault"
+        label="Lock Void"
         style={{ borderRadius: 24 }}
         onPress={lock}
       />
@@ -256,6 +256,7 @@ export function Dock() {
       accessibilityRole="tablist"
       style={{
         flexDirection: "row",
+        flexWrap: "wrap",
         alignItems: "center",
         padding: 5,
         borderRadius: 36,
@@ -273,17 +274,20 @@ export function Dock() {
           ["Settings", Settings2],
         ] as const
       ).map(([name, Icon]) => {
+        const label = name === "Vault" ? "Passwords" : name;
         const selected = page === name,
           tone = selected ? "on" : "muted";
         return (
           <Pressable
             key={name}
             accessibilityRole="tab"
-            accessibilityLabel={name}
+            accessibilityLabel={label}
             accessibilityState={{ selected }}
             onPress={() => open(name)}
             style={{
-              flex: 1,
+              flexGrow: 1,
+              maxWidth: "100%",
+              paddingHorizontal: 6,
               minHeight: 57,
               alignItems: "center",
               justifyContent: "center",
@@ -294,8 +298,13 @@ export function Dock() {
             }}
           >
             <Icon size={19} color={c[tone]} />
-            <T bold tone={tone} size={12} style={{ textAlign: "center" }}>
-              {name}
+            <T
+              bold
+              tone={tone}
+              size={12}
+              style={{ textAlign: "center", maxWidth: "100%" }}
+            >
+              {label}
             </T>
           </Pressable>
         );

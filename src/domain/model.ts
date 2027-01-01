@@ -93,17 +93,30 @@ export const mainField = (e: Entry) =>
   e.fields.find((f) => f.value)!;
 export function identifier(e: Entry) {
   const get = (label: string) =>
-    e.fields.find((f) => f.kind !== "secret" && f.label === label)?.value;
-  const card = e.fields.find((f) => f.label === "Card number");
-  if (e.type === "Cards" && card?.value)
-    return "•••• " + cardSuffix(card.value);
-  if (e.type === "Trading" && get("Broker No.") && get("Client ID") &&
-      (e.title.startsWith("TMS") || !get("BOID")))
-    return "Broker " + get("Broker No.") + " / " + get("Client ID");
+    e.fields.find(
+      (f) => f.kind === "text" && f.label === label && f.value.trim(),
+    )?.value;
+  if (e.type === "Cards") {
+    const number = e.fields.find(
+      (f) => f.label === "Card number" && f.kind === "secret",
+    );
+    if (number?.value) return "•••• " + cardSuffix(number.value);
+    return get("Bank or wallet") || get("Cardholder") || "Payment card";
+  }
+  if (e.type === "Wi-Fi") return get("SSID") || "Wi-Fi";
+  if (e.type === "Trading") {
+    const broker = get("Broker No."),
+      client = get("Client ID");
+    if (client && (/^TMS\b/i.test(e.title) || !get("Username")))
+      return broker
+        ? "Broker " + broker + " · Client " + client
+        : "Client " + client;
+  }
   return (
-    get("BOID") ||
-    get("SSID") ||
-    e.fields.find((f) => f.kind !== "secret" && f.value)?.value ||
+    get("Username or email") ||
+    get("Username") ||
+    get("Email") ||
+    (e.type === "Trading" ? get("BOID") : undefined) ||
     e.type
   );
 }

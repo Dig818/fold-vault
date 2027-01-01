@@ -69,13 +69,13 @@ function Notice({ notice }: { notice: CopyNotice }) {
     </View>
   );
 }
-function Screen() {
+function Screen({ typing }: { typing: boolean }) {
   const s = useVault(),
     item = current(s).items.find((e) => e.id === s.entry);
   if (!s.ready)
     return (
       <View style={{ flex: 1, justifyContent: "center" }}>
-        <T>Starting Fold…</T>
+        <T>Opening Void…</T>
         {!s.busy && <Btn text="Retry" label="Retry" onPress={s.initialize} />}
       </View>
     );
@@ -93,7 +93,7 @@ function Screen() {
     case "Detail":
       if (item) return <Detail entry={item} />;
   }
-  return <Vault />;
+  return <Vault typing={typing} />;
 }
 export default function App() {
   const [loaded, error] = useFonts({
@@ -180,7 +180,7 @@ export default function App() {
               ? testing
                 ? "Expo Go · Test data only · No SQLCipher"
                 : "Local alpha · Test data only"
-              : "Fold preview · Use fake details only"}
+              : "Void demo · Fictional data only"}
           </T>
           {!!s.message && (
             <T accessibilityLiveRegion="polite" tone="warn">
@@ -189,6 +189,7 @@ export default function App() {
           )}
           <ActivityContext.Provider value={touch}>
             <Screen
+              typing={typing}
               key={s.active + s.page + (s.entry || "") + ":" + s.revision}
             />
           </ActivityContext.Provider>

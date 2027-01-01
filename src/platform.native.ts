@@ -35,7 +35,7 @@ const keyName = (id: string) => scope + "." + id;
 const options: Store.SecureStoreOptions = {
   keychainService: scope + ".biometric",
   requireAuthentication: true,
-  authenticationPrompt: "Unlock your Fold profile",
+  authenticationPrompt: "Unlock your Void profile",
   keychainAccessible: Store.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
 };
 export async function biometricIssue(): Promise<string> {

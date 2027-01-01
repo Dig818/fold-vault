@@ -11,6 +11,7 @@ import {
   X,
   ChartNoAxesCombined,
   Wallet,
+  Landmark,
   Globe,
   Wifi,
   CreditCard,
@@ -25,8 +26,6 @@ import { serviceIcons } from "./serviceIcons";
 import type { Template } from "./domain/model";
 
 const options: [Template, string, LucideIcon][] = [
-  ["Login", "Website or app", Globe],
-  ["Custom", "Custom entry", SlidersHorizontal],
   ["Wi-Fi", "Wi-Fi", Wifi],
   ["Cards", "Payment card", CreditCard],
   ["Trading", "Trading account", ChartNoAxesCombined],
@@ -49,6 +48,7 @@ export function ServiceMark({
     github: c.text,
     shares: "#487CC8",
     wallet: "#53A64A",
+    broker: c.gold,
   }[icon];
   const glyph = Math.round(size * 0.56);
   return (
@@ -65,7 +65,9 @@ export function ServiceMark({
         justifyContent: "center",
       }}
     >
-      {icon === "wallet" ? (
+      {icon === "broker" ? (
+        <Landmark size={glyph} color={ink} />
+      ) : icon === "wallet" ? (
         <Wallet size={glyph} color={ink} />
       ) : icon === "shares" ? (
         <ChartNoAxesCombined size={glyph} color={ink} />
@@ -86,17 +88,18 @@ export function ServicePicker({
   const [query, search] = useState("");
   const c = useInk(),
     simple = useSimple();
-  const { width, height, fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const size = useEntrySize();
   const available = (Math.min(520, width) - 48) / fontScale;
   const columns =
-    available < (simple ? 205 : 174)
+    available < (simple ? 202 : 174)
       ? 1
-      : available < (simple ? 337 : 280)
+      : available < (simple ? 334 : 267)
         ? 2
-        : 3;
+        : available < (simple ? 420 : 338)
+          ? 3
+          : 4;
   const value = query.trim();
-  const customFirst = columns < 3 || height < 700;
   const matches = services.filter((s) =>
     s.name.toLowerCase().includes(value.toLowerCase()),
   );
@@ -106,7 +109,11 @@ export function ServicePicker({
     select(type, title);
   };
   const submit = () => {
-    if (exact) choose(exact.type, exact.name);
+    if (exact)
+      choose(
+        exact.type,
+        exact.name.toLowerCase() === value.toLowerCase() ? exact.name : value,
+      );
     else if (value) choose("Login");
   };
   return (
@@ -142,21 +149,40 @@ export function ServicePicker({
           <Btn label="Clear search" icon={X} onPress={() => search("")} />
         )}
       </View>
-      {customFirst && (
+      <View
+        style={{ flexDirection: available < 250 ? "column" : "row", gap: 8 }}
+      >
         <Btn
-          text="Custom entry"
-          label="Custom entry"
+          label={value ? "Use " + value : "Website or app"}
+          text={value ? "Use “" + value + "”" : "Website or app"}
+          icon={available >= 400 ? Globe : undefined}
           kind="soft"
-          icon={SlidersHorizontal}
+          style={{
+            flexGrow: 1,
+            flexBasis: available < 250 ? "auto" : 0,
+            paddingHorizontal: 6,
+          }}
+          onPress={() => (value ? submit() : choose("Login"))}
+        />
+        <Btn
+          label="Custom entry"
+          text="Custom entry"
+          icon={available >= 400 ? SlidersHorizontal : undefined}
+          kind="soft"
+          style={{
+            flexGrow: 1,
+            flexBasis: available < 250 ? "auto" : 0,
+            paddingHorizontal: 6,
+          }}
           onPress={() => choose("Custom")}
         />
-      )}
+      </View>
       {matches.length > 0 && (
         <>
           <T tone="muted" size={size(15)} bold style={{ marginTop: 6 }}>
             {value ? "Services" : "Popular services"}
           </T>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 13 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 8 }}>
             {matches.map((s) => (
               <TouchableOpacity
                 key={s.name}
@@ -170,10 +196,16 @@ export function ServicePicker({
                   paddingVertical: 4,
                   paddingHorizontal: 3,
                   width:
-                    columns === 3 ? "33.33%" : columns === 2 ? "50%" : "100%",
+                    columns === 4
+                      ? "25%"
+                      : columns === 3
+                        ? "33.33%"
+                        : columns === 2
+                          ? "50%"
+                          : "100%",
                 }}
               >
-                <ServiceMark choice={s} size={size(52)} />
+                <ServiceMark choice={s} size={size(48)} />
                 <T size={size(14)} style={{ textAlign: "center" }}>
                   {s.name}
                 </T>
@@ -182,17 +214,8 @@ export function ServicePicker({
           </View>
         </>
       )}
-      {value && !exact && (
-        <Btn
-          text={"Use “" + value + "”"}
-          label={"Use " + value}
-          kind="soft"
-          icon={Globe}
-          onPress={submit}
-        />
-      )}
       <View>
-        {!value && (
+        {
           <T
             tone="muted"
             size={size(15)}
@@ -201,37 +224,31 @@ export function ServicePicker({
           >
             Other options
           </T>
-        )}
-        {options
-          .filter(
-            ([type]) =>
-              !(value && type === "Login") &&
-              !(customFirst && type === "Custom"),
-          )
-          .map(([type, label, Icon]) => (
-            <TouchableOpacity
-              key={type}
-              activeOpacity={0.64}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-              onPress={() => choose(type)}
-              style={{
-                flexDirection: "row",
-                minHeight: size(58),
-                paddingVertical: 10,
-                borderBottomColor: c.line,
-                borderBottomWidth: 1,
-                alignItems: "center",
-                gap: 14,
-              }}
-            >
-              <Icon size={size(21)} color={c.gold} strokeWidth={1.8} />
-              <T size={size(16)} style={{ flex: 1 }}>
-                {label}
-              </T>
-              <ChevronRight size={18} color={c.muted} />
-            </TouchableOpacity>
-          ))}
+        }
+        {options.map(([type, label, Icon]) => (
+          <TouchableOpacity
+            key={type}
+            activeOpacity={0.64}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={() => choose(type)}
+            style={{
+              flexDirection: "row",
+              minHeight: size(58),
+              paddingVertical: 10,
+              borderBottomColor: c.line,
+              borderBottomWidth: 1,
+              alignItems: "center",
+              gap: 14,
+            }}
+          >
+            <Icon size={size(21)} color={c.gold} strokeWidth={1.8} />
+            <T size={size(16)} style={{ flex: 1 }}>
+              {label}
+            </T>
+            <ChevronRight size={18} color={c.muted} />
+          </TouchableOpacity>
+        ))}
       </View>
     </Scroll>
   );

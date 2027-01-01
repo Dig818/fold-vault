@@ -33,8 +33,7 @@ export function Profiles() {
       )}
       <Scroll>
         <T tone="muted">
-          Choose whose passwords to open. Switching profiles closes the current
-          view.
+          Choose a profile. Switching locks the current profile.
         </T>
         {s.profiles.map((p) => (
           <Btn
@@ -128,8 +127,8 @@ function DeviceSettings() {
         })}
       </View>
       <T tone="muted">
-        Typing and tapping restart the timer. Leaving Fold locks it immediately.
-        The timer resets to 5 minutes on restart.
+        Typing and tapping restart the timer. Leaving Void locks it immediately.
+        Restarting the app resets the timer to 5 minutes.
       </T>
       <T bold>Biometric unlock · {enabled ? "On" : "Off"}</T>
       {enabled ? (

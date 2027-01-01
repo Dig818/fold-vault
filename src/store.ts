@@ -156,7 +156,7 @@ export const useVault = create<State & Operations>((set, get) => {
         set({
           ...data,
           active: data.profiles[0]?.id ?? "",
-          message: "Test vault deleted.",
+          message: "Test profile deleted.",
         });
       } catch {
         s.lock();
@@ -184,7 +184,7 @@ export const useVault = create<State & Operations>((set, get) => {
       } catch {
         set({
           message:
-            "Could not start the protected vault. Check your build and storage.",
+            "Couldn’t start Void. Check device storage and try again.",
         });
       } finally {
         set({ busy: false });
@@ -228,7 +228,7 @@ export const useVault = create<State & Operations>((set, get) => {
               message:
                 e instanceof Denied
                   ? e.message
-                  : "Vault unavailable. Check storage, data integrity and build support.",
+                  : "Couldn’t open this profile. Check storage and app compatibility.",
             });
         } catch {
           set({

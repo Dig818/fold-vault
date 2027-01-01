@@ -1,13 +1,20 @@
-import React, { useEffect, useState } from "react";
-import { BackHandler, Keyboard, View } from "react-native";
+import React, { useEffect, useState, useRef } from "react";
+import { BackHandler, Keyboard, View, ScrollView } from "react-native";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react-native";
 import { service } from "./platform";
 import { type Entry, type Field } from "./domain/model";
-import { newDraft, serviceFor, fieldGroups } from "./domain/services";
+import {
+  newDraft,
+  serviceFor,
+  fieldGroups,
+  fieldTitle,
+  fieldExample,
+} from "./domain/services";
 import { current, useVault } from "./store";
-import { Btn, Header, T, Input, Scroll, useEntrySize, useInk } from "./ui";
+import { Btn, Header, T, Input, useEntrySize, useInk } from "./ui";
 import { ServiceMark, ServicePicker } from "./ServicePicker";
 
+type FieldInput = React.ComponentRef<typeof Input>;
 const kinds: Record<Field["kind"], string> = {
   secret: "Hidden",
   text: "Text",
@@ -31,6 +38,17 @@ export function Editor({ entry }: { entry?: Entry }) {
   const [error, warn] = useState("");
   const [discard, ask] = useState(false);
   const [removal, remove] = useState<number>();
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const controls = useRef(new Map<string, FieldInput>());
+  const offsets = useRef(new Map<number, number>());
+  const focus = (key: string) => {
+    const index = Number(key.split(":")[1] ?? -1);
+    scroll.current?.scrollTo({
+      y: Math.max(0, (offsets.current.get(index) ?? 0) - 8),
+      animated: false,
+    });
+    controls.current.get(key)?.focus();
+  };
   const back = () => {
     if (s.busy) return;
     Keyboard.dismiss();
@@ -73,7 +91,7 @@ export function Editor({ entry }: { entry?: Entry }) {
     );
   const { title, type, fields } = draft;
   const custom = type === "Custom";
-  const choice = serviceFor(title);
+  const choice = custom ? undefined : serviceFor(title);
   const update = (changes: Partial<Pick<Entry, "title" | "fields">>) => {
     if (s.busy) return;
     warn("");
@@ -91,24 +109,54 @@ export function Editor({ entry }: { entry?: Entry }) {
     menu(undefined);
     remove(undefined);
   };
+  const groups = fieldGroups(type, initial.fields, initial.title);
+  const visible = custom
+    ? fields.map((_, i) => i)
+    : [...groups.main, ...(more ? groups.extra : [])];
+  const order = [
+    "name",
+    ...visible.flatMap((i) =>
+      custom ? ["label:" + i, "value:" + i] : ["value:" + i],
+    ),
+  ];
+  const first = !entry && initial.title && !custom ? order[1] : "name";
+  function inputProps(key: string) {
+    const next = order[order.indexOf(key) + 1];
+    return {
+      ref: (input: FieldInput | null) => {
+        if (input) controls.current.set(key, input);
+        else controls.current.delete(key);
+      },
+      autoFocus: key === first,
+      returnKeyType: next ? ("next" as const) : ("done" as const),
+      submitBehavior: next ? ("submit" as const) : ("blurAndSubmit" as const),
+      onSubmitEditing: () => (next ? focus(next) : Keyboard.dismiss()),
+    };
+  }
+  const invalid = (key: string, message: string) => {
+    warn(message);
+    focus(key);
+  };
   const save = async () => {
     if (s.busy) return;
-    Keyboard.dismiss();
-    if (!title.trim()) return warn("Enter a name.");
-    if (fields.some((f) => !f.label.trim()))
-      return warn("Name each field or remove it.");
+    if (!title.trim()) return invalid("name", "Enter a name.");
+    const missing = fields.findIndex((f) => !f.label.trim());
+    if (missing >= 0)
+      return invalid("label:" + missing, "Name this field or remove it.");
     if (!fields.some((f) => f.value.trim()))
-      return warn("Enter at least one value.");
+      return invalid("value:" + visible[0], "Enter at least one value.");
+    Keyboard.dismiss();
     warn("");
     await s.save(draft);
   };
-  const groups = fieldGroups(type, initial.fields);
+
   const renderField = (i: number) => {
     const f = fields[i];
     const hidden = f.kind === "secret";
     return (
       <View
         key={i}
+        onLayout={(e) => offsets.current.set(i, e.nativeEvent.layout.y)}
         style={{
           gap: 6,
           ...(custom
@@ -192,23 +240,35 @@ export function Editor({ entry }: { entry?: Entry }) {
                 ))}
               </View>
             )}
+            <T size={size(15)}>Field name</T>
             <Input
+              {...inputProps("label:" + i)}
               style={fieldStyle}
               editable={!s.busy}
               accessibilityLabel={"Field " + (i + 1) + " name"}
-              placeholder="Field name"
               value={f.label}
               onChangeText={(label) => change(i, { label })}
             />
+            <T size={size(15)}>{hidden ? "Hidden value" : "Value"}</T>
           </>
         ) : (
-          <T size={size(15)}>{f.label}</T>
+          <T size={size(15)}>{fieldTitle(draft, f.label)}</T>
         )}
         <Input
+          {...inputProps("value:" + i)}
+          {...(f.kind === "note"
+            ? {
+                submitBehavior: "newline" as const,
+                returnKeyType: "default" as const,
+                onSubmitEditing: undefined,
+              }
+            : {})}
           style={fieldStyle}
           editable={!s.busy}
-          accessibilityLabel={custom ? "Field " + (i + 1) + " value" : f.label}
-          placeholder={custom ? (hidden ? "Hidden value" : "Value") : undefined}
+          accessibilityLabel={
+            custom ? "Field " + (i + 1) + " value" : fieldTitle(draft, f.label)
+          }
+          placeholder={custom ? undefined : fieldExample(f.label)}
           secureTextEntry={hidden}
           multiline={f.kind === "note"}
           importantForAutofill="no"
@@ -219,14 +279,35 @@ export function Editor({ entry }: { entry?: Entry }) {
       </View>
     );
   };
-  const saveLabel = service ? "Save entry" : "Save demo entry";
+  const saveLabel = service
+    ? entry
+      ? "Save changes"
+      : "Save"
+    : "Save demo entry";
   return (
     <>
       <Header
-        title={entry ? "Edit entry" : custom ? "Custom entry" : "Add password"}
+        title={
+          entry
+            ? "Edit entry"
+            : custom
+              ? "Custom entry"
+              : choice
+                ? choice.name
+                : type === "Login"
+                  ? "Add password"
+                  : type === "Cards"
+                    ? "Payment card"
+                    : type
+        }
         back={goBack}
       />
-      <Scroll>
+      <ScrollView
+        ref={scroll}
+        style={{ flex: 1 }}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: 16, paddingTop: 10, paddingBottom: 28 }}
+      >
         <T tone="muted" size={size(14)}>
           Saving to {current(s).name}
         </T>
@@ -235,6 +316,7 @@ export function Editor({ entry }: { entry?: Entry }) {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             {choice && <ServiceMark choice={choice} size={size(48)} />}
             <Input
+              {...inputProps("name")}
               style={{ ...fieldStyle, flex: 1, minWidth: 0 }}
               editable={!s.busy}
               accessibilityLabel="Entry name"
@@ -276,10 +358,11 @@ export function Editor({ entry }: { entry?: Entry }) {
               update({
                 fields: [...fields, { label: "", value: "", kind: "secret" }],
               });
+              requestAnimationFrame(() => focus("label:" + fields.length));
             }}
           />
         )}
-      </Scroll>
+      </ScrollView>
       {!!error && (
         <T tone="warn" accessibilityLiveRegion="polite">
           {error}
